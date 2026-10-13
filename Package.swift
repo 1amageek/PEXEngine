@@ -9,7 +9,7 @@ let circuiteFoundationDependency: Package.Dependency = .package(
 
 let signoffToolSupportDependency: Package.Dependency = .package(
     url: "https://github.com/1amageek/SignoffToolSupport.git",
-    exact: "26.812.0"
+    revision: "9cca85eb46bdec65d5c054d43a9f00a892490160"
 )
 
 let package = Package(
@@ -30,7 +30,7 @@ let package = Package(
         circuiteFoundationDependency,
         signoffToolSupportDependency,
         .package(url: "https://github.com/1amageek/semiconductor-layout.git",
-                 revision: "17278fb7340e98a7af5a960766083c0e0c39f69b"),
+                 revision: "665807b7805355fb35c5d3759582f4711ef739bc"),
     ],
     targets: [
         .target(
@@ -47,7 +47,7 @@ let package = Package(
                 "PEXCore", "PEXNative", "PEXPersistence",
                 .product(name: "LayoutIO", package: "semiconductor-layout"),
                 .product(name: "SignoffToolSupport", package: "SignoffToolSupport"),
-            ], exclude: ["DESIGN.md", "NativeBackend/DESIGN.md"]
+            ], exclude: ["DESIGN.md", "NativeBackend/DESIGN.md", "ProcessExecution/DESIGN.md"]
         ),
         .target(name: "PEXParsers", dependencies: ["PEXCore"], exclude: ["DESIGN.md"]),
         .target(name: "PEXNative", dependencies: [

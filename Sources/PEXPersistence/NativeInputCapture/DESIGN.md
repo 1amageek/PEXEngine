@@ -30,7 +30,7 @@ Reads stop at the selected byte ceiling and reject excess, directories and missi
 A FileHandle belongs to one bounded synchronous read and is closed on success/failure; close failure is explicit. No shared mutable state or pointers. Peak input buffer is bounded by the admitted single-file ceiling plus one read chunk. Aggregate calibration byte budgets include all declared artifacts.
 
 ## Failure, Concurrency, and Constraints
-Malformed references, unreadable files, exceeded budgets, missing/duplicate records and digest/count mismatch fail with typed PEX input/persistence errors. No external source fallback is permitted during reconstruction. This component does not claim hostile filesystem race qualification.
+Malformed references, unreadable files, exceeded budgets, missing/duplicate records and digest/count mismatch fail with typed PEX input/persistence errors. No external source fallback is permitted during reconstruction. The reader opens local inputs nonblocking, checks regular-file type on the opened descriptor before reading, and rejects special files without waiting for a writer. It does not claim hostile path-tree authorization or power-loss durability.
 
 ## Verification and Change Impact
 Public capture/run/load behavior is covered by PEXRuntimeTests/PEXNativeInputCaptureTests and bounded-reader tests in PEXPersistenceTests. Native configuration schema and actual extraction require their own evidence.

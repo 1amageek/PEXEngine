@@ -64,6 +64,90 @@ struct NativePEXAdapterTests {
             #expect(report.ports.map(\.componentIndex) == [0, 1])
         }
     }
+    @Test(arguments: PEXSourceConnectivityPolicy.allCases)
+    func publicNativeOpenCannotBecomeSameDesignSuccess(policy: PEXSourceConnectivityPolicy) async throws {
+        try await fixture(open: true) { f in
+            var encoded = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(f.request)) as? [String: Any])
+            var options = try #require(encoded["options"] as? [String: Any]); options["sourceConnectivityPolicy"] = policy.rawValue
+            encoded["options"] = options
+            let request = try JSONDecoder().decode(PEXRunRequest.self, from: JSONSerialization.data(withJSONObject: encoded))
+            let result = try await DefaultPEXEngine.withDefaults().run(request)
+            #expect(result.status == .failed && result.cornerResults[0].ir == nil)
+            #expect(result.artifactManifest.artifacts(kind: .parasiticIR).first?.availability == .available)
+            let restored = try PEXArtifactStore(workspace: .init(baseURL: f.root, runID: result.runID)).loadResult()
+            #expect(restored.status == .failed && restored.cornerResults[0].ir == nil)
+        }
+    }
+
+    @Test func actualNativeRunRejectsMissingRootTerminalWithDiagnosticIR() async throws {
+        try await fixture { f in
+            try Data(".subckt TOP A B MISSING\n.ends TOP\n".utf8).write(to: f.request.sourceNetlistURL)
+            let result = try await DefaultPEXEngine.withDefaults().run(f.request)
+            #expect(result.status == .failed && result.cornerResults[0].ir == nil)
+            #expect(result.artifactManifest.corners[0].failure?.message.contains("MISSING".lowercased()) == true)
+            #expect(result.artifactManifest.artifacts(kind: .parasiticIR).first?.availability == .available)
+        }
+    }
+
+    @Test func uncontactedRequiredTerminalRetainsRawGraphButRefusesPublicSuccess() async throws {
+        try await fixture { f in
+            let configuration = try #require(f.request.nativeInput).configurationURL
+            var object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: configuration)) as? [String: Any])
+            var supplemental = try #require(object["supplementalPins"] as? [[String: Any]])
+            var pin = try #require(supplemental[0]["pin"] as? [String: Any])
+            pin["position"] = ["x": 2.0, "y": 2.0]; supplemental[0]["pin"] = pin
+            object["supplementalPins"] = supplemental
+            var electrodes = try #require(object["electrodeBindings"] as? [[String: Any]])
+            electrodes[0]["faces"] = []; object["electrodeBindings"] = electrodes
+            try JSONSerialization.data(withJSONObject: object).write(to: configuration)
+            let diagnostic = try await execute(f)
+            #expect(diagnostic.physicalTopology?.uncontactedTerminalCount == 1)
+            #expect(diagnostic.physicalTopology?.isSatisfied == false)
+            let result = try await DefaultPEXEngine.withDefaults().run(f.request)
+            #expect(result.status == .failed && result.cornerResults[0].ir == nil)
+            #expect(result.artifactManifest.corners[0].failure?.stage == .irValidation)
+            let workspace = PEXRunWorkspace(baseURL: f.root, runID: result.runID)
+            let retained = try PEXArtifactStore(workspace: workspace).loadIR(for: "tt")
+            #expect(retained.nets.flatMap(\.nodes).contains { $0.name == NodeName("A") && $0.kind == .pin })
+            #expect(try PEXArtifactStore(workspace: workspace).loadResult().cornerResults[0].ir == nil)
+        }
+    }
+
+    @Test func actualNativeCornerSweepExecutesEachExactElectricalModel() async throws {
+        try await fixture { f in
+            let base = try #require(f.technology.electricalModels?.first)
+            let conductor = try #require(base.conductors.first)
+            let slow = PEXElectricalModel(law: base.law, coplanarScreening: base.coplanarScreening,
+                processName: base.processName, cornerID: "ss", temperatureKelvin: base.temperatureKelvin,
+                voltageVolts: base.voltageVolts, parameters: base.parameters, referenceNodeName: base.referenceNodeName,
+                calibrationArtifacts: base.calibrationArtifacts, conductors: [.init(layerName: conductor.layerName,
+                    bottomHeightMeters: conductor.bottomHeightMeters, thicknessMeters: conductor.thicknessMeters,
+                    resistivityOhmMeters: conductor.resistivityOhmMeters * 2,
+                    groundAreaFaradsPerSquareMeter: conductor.groundAreaFaradsPerSquareMeter * 2,
+                    groundPerimeterFaradsPerMeter: conductor.groundPerimeterFaradsPerMeter * 2,
+                    widthRange: conductor.widthRange, lengthRange: conductor.lengthRange)], vias: base.vias, couplings: base.couplings)
+            let technology = TechnologyIR(processName: f.technology.processName, stack: f.technology.stack,
+                logicalToPhysicalLayerMap: f.technology.logicalToPhysicalLayerMap, vias: f.technology.vias,
+                defaultExtractionRules: f.technology.defaultExtractionRules, backendHints: f.technology.backendHints,
+                electricalModels: [base, slow])
+            let request = PEXRunRequest(layoutURL: f.request.layoutURL, layoutFormat: f.request.layoutFormat,
+                sourceNetlistURL: f.request.sourceNetlistURL, sourceNetlistFormat: .spice, topCell: "TOP",
+                corners: [.init(id: "tt"), .init(id: "ss")], technology: .inline(technology), nativeInput: f.request.nativeInput,
+                backendSelection: f.request.backendSelection, options: .default, workingDirectory: f.root)
+            let result = try await DefaultPEXEngine.withDefaults().run(request)
+            #expect(result.status == .success)
+            for (index, expected) in [0.02, 0.04].enumerated() {
+                let ir = try #require(result.cornerResults[index].ir)
+                #expect(ir.cornerID == request.corners[index].id)
+                #expect(abs(ir.elements.filter { $0.kind == .resistor }.reduce(0) { $0 + $1.value } - expected) < 1e-14)
+                #expect(abs(ir.nets.reduce(0) { $0 + $1.totalGroundCapF } - Double(index + 1) * 5e-16) < 1e-28)
+            }
+            #expect(result.artifactManifest.backendExecutions.count == 2)
+            #expect(result.artifactManifest.backendExecutions[0].hasSameImplementation(as: result.artifactManifest.backendExecutions[1]))
+            #expect(try PEXArtifactStore(workspace: .init(baseURL: f.root, runID: result.runID)).loadResult().cornerResults.map(\.ir) == result.cornerResults.map(\.ir))
+        }
+    }
+
     @Test func physicalShortRetainsBothClaimantsAndDedicatedPhysicalNodes() async throws {
         try await fixture(short: true) { f in
             let result = try await execute(f), report = try topology(result)
@@ -223,7 +307,7 @@ struct NativePEXAdapterTests {
             try JSONEncoder().encode(f.technology).write(to: technology)
             try JSONEncoder().encode(try #require(f.request.nativeInput)).write(to: reference)
             let output = f.root.appending(path: "cli-runs")
-            let runner = TimedProcessRunner(timeoutSeconds: 20)
+            let runner = TimedProcessRunner(timeoutSeconds: 20, maximumOutputByteCount: 4 * 1024 * 1024, cleanupTimeoutSeconds: 5)
             let extraction = try await runner.run(executableURL: executable, arguments: ["extract", "--layout", f.request.layoutURL.path,
                 "--netlist", f.request.sourceNetlistURL.path, "--top-cell", "TOP", "--technology", technology.path,
                 "--native-input", reference.path, "--backend", "native", "--corner", "tt", "--out", output.path, "--json"])
@@ -250,6 +334,67 @@ struct NativePEXAdapterTests {
                 .filter { FileManager.default.fileExists(atPath: $0.appending(path: "manifest.json").path) }
             #expect(Set(retainedAfter) == Set(retainedBefore))
             #expect(try PEXArtifactResolver(manifestURL: failed.manifestURL).manifest.status == .failed)
+        }
+    }
+
+    @Test func sameExecutableRetriesCapturedInputsAfterTransientPublicationFailure() async throws {
+        try await fixture(span: 10) { f in
+            let executable = try cliExecutable()
+            let technology = f.root.appending(path: "technology.json"), reference = f.root.appending(path: "native-input.json")
+            try JSONEncoder().encode(f.technology).write(to: technology)
+            try JSONEncoder().encode(try #require(f.request.nativeInput)).write(to: reference)
+            let output = f.root.appending(path: "same-image-runs")
+            try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+            let runner = TimedProcessRunner(timeoutSeconds: 20, maximumOutputByteCount: 4 * 1024 * 1024, cleanupTimeoutSeconds: 5)
+            let (failed, blockedPath) = try await withThrowingTaskGroup(of: TimedProcessResult.self) { group in
+                group.addTask {
+                try await runner.run(executableURL: executable, arguments: ["extract", "--layout", f.request.layoutURL.path,
+                    "--netlist", f.request.sourceNetlistURL.path, "--top-cell", "TOP", "--technology", technology.path,
+                    "--native-input", reference.path, "--backend", "native", "--corner", "tt", "--out", output.path, "--json"])
+                }
+                defer { group.cancelAll() }
+            // Block one standard publication during actual calculation, without changing any semantic input.
+            let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+            var blocker: URL?
+            while ContinuousClock.now < deadline, blocker == nil {
+                for run in try FileManager.default.contentsOfDirectory(at: output, includingPropertiesForKeys: nil) {
+                    let spef = run.appending(path: "spef")
+                    if FileManager.default.fileExists(atPath: spef.path) {
+                        let path = spef.appending(path: "tt.spef")
+                        try FileManager.default.createDirectory(at: path, withIntermediateDirectories: false)
+                        blocker = path; break
+                    }
+                }
+                if blocker == nil { try await Task.sleep(for: .milliseconds(2)) }
+            }
+            let blockedPath = try #require(blocker)
+            let failed = try #require(try await group.next())
+                return (failed, blockedPath)
+            }
+            #expect(failed.exitCode == 3)
+            let json = try #require(try JSONSerialization.jsonObject(with: failed.standardOutputData) as? [String: Any])
+            let manifest = try #require((json["manifestURL"] as? String).flatMap(URL.init(string:)))
+            let parent = try PEXArtifactResolver(manifestURL: manifest)
+            #expect(parent.manifest.status == .failed && parent.manifest.corners.first?.failure?.stage == .persistence)
+            let diagnostic = try parent.loadIR(cornerID: "tt")
+            #expect(parent.records(kind: .spiceBackannotation, availability: .available).count == 1)
+            try FileManager.default.removeItem(at: blockedPath)
+            try removeOriginals(f)
+            try FileManager.default.removeItem(at: technology)
+            try FileManager.default.removeItem(at: reference)
+            let retried = try await runner.run(executableURL: executable, arguments: ["retry", "--run", manifest.path, "--json"])
+            #expect(retried.exitCode == 0, "\(retried.standardError)\n\(retried.standardOutput)")
+            let retryJSON = try #require(try JSONSerialization.jsonObject(with: retried.standardOutputData) as? [String: Any])
+            let childURL = try #require((retryJSON["manifestURL"] as? String).flatMap(URL.init(string:)))
+            let child = try PEXArtifactResolver(manifestURL: childURL)
+            #expect(child.manifest.status == .success && child.manifest.resumedFromRunID == parent.manifest.runID)
+            #expect(child.manifest.backendExecutions == parent.manifest.backendExecutions)
+            #expect(try child.loadIR(cornerID: "tt") == diagnostic)
+            #expect(child.records(kind: .spefRoundTrip, availability: .available).count == 1)
+            if let destination = ProcessInfo.processInfo.environment["PEX_S3_EVIDENCE_ROOT"] {
+                let target = URL(filePath: destination).appending(path: "same-image-cli-\(UUID())")
+                try FileManager.default.copyItem(at: f.root, to: target)
+            }
         }
     }
 

@@ -58,7 +58,7 @@ public struct SPEFWriter: Sendable {
     public func write(_ ir: ParasiticIR, to url: URL) throws {
         let spef = try write(ir)
         do {
-            try Data(spef.utf8).write(to: url)
+            try Data(spef.utf8).write(to: url, options: .atomic)
         } catch {
             throw PEXError.persistenceFailed("Failed to write SPEF to \(url.path(percentEncoded: false))", underlying: error)
         }

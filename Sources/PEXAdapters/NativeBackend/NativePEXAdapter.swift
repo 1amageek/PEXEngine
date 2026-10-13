@@ -71,7 +71,9 @@ public struct NativePEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
             state.enter("canonicalAdmission")
             let terminal = artifact(name: "native-execution.json", context: context, identity: measuredIdentity)
             let result = try PEXAdapterExecutionResult(output: .canonical(projection.ir), generatedArtifacts: artifacts + [terminal],
-                executionIdentity: measuredIdentity)
+                executionIdentity: measuredIdentity, physicalTopology: try .init(openNetCount: topology.opens.count,
+                    shortComponentCount: topology.shortComponentIndices.count,
+                    uncontactedTerminalCount: topology.ports.filter { $0.componentIndex == nil }.count))
             try await checkCancellation(context)
             state.enter("completed")
             artifacts.append(try write(NativePEXTerminalEvidence(policy: NativePEXBackendPolicy(adapter: self), status: "success", phase: state.stage, cornerID: context.corner.id,

@@ -76,7 +76,7 @@ resource, platform-conditioned synchronization or process is owned here.
 
 ## Failure, Concurrency, and Constraints
 
-Writers throw typed export errors and parsers throw typed parse failures. Invalid
+File writers publish complete encoded output atomically; failed publication does not replace the previous complete file. Writers throw typed export errors and parsers throw typed parse failures. Invalid
 or missing generated identity annotations cannot fall back to heuristic parsing.
 Optional human-readable node-map comments do not disable the identity contract.
 

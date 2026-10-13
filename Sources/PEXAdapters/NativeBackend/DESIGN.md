@@ -42,6 +42,8 @@ law alias or automatic selection. Algorithm changes invalidate prior execution
 identity. The screened law's source-derived fringe multiplier is an approximation
 and does not confer foundry qualification.
 
+The result carries a constructor-validated Core physical-topology summary from the same projection used for retained topology evidence. Direct adapter completion can include opens/shorts/uncontacted ports as an inspectable diagnostic graph. Public Runtime same-design admission requires a satisfied summary and exact source coverage; no warning/disabled policy bypasses native physical admission.
+
 ## State, Ownership, and Lifecycle
 All geometry/numerical/projection state is call-local immutable publication. A short Mutex protects cancellation/stage observations shared between one calculation child and one async monitor. No callback, I/O or await occurs under its lock. A structured task group cancels and joins the monitor on calculation termination, and cancels/joins calculation on callback cancellation/error. Lower phases inspect the same flag plus Task cancellation; no detached task or continuation escapes. Native/MacOS storage and accesses are identical; this host target is not WASM/Embedded-qualified.
 
