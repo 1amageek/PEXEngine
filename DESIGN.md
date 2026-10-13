@@ -190,6 +190,8 @@ undeclared transitive includes or arbitrary files read by an external tool.
 
 ## Verification and Change Impact
 
+Exact dependency-floor alignment changes Foundation and Layout selectors, including Layout's transitive Mask revision, while retaining PEX source/tests, native geometry and RC profiles, configuration and artifact schemas. The causal compatibility boundary reuses the existing [NativeBackend](Sources/PEXAdapters/NativeBackend/DESIGN.md) public GDSII/OASIS analytical RC/reload, lower-budget no-IR refusal and actual same-executable captured retry proofs. Prior source-grid, unsupported-geometry and unchanged behavior evidence remains valid; this alignment adds no physical qualification.
+
 Electrical model admission changes affect inline/JSON resolution, direct native model
 selection and request identity. The local suites in the Core child establish those
 contracts; captured execution and persistence evidence below protects upper composition.
