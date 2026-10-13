@@ -10,11 +10,75 @@ import PEXRuntime
 import LayoutCore
 import LayoutTech
 import LayoutIO
+import LayoutVerify
 import SignoffToolSupport
 @testable import PEXAdapters
 
 @Suite("Actual native backend and public run behavior", .timeLimit(.minutes(1)))
 struct NativePEXAdapterTests {
+    @Test(arguments: [LayoutFileFormat.gds, .oasis])
+    func publicSourcePortIntegerGridSurvivesStandardExportAndNativeReload(format: LayoutFileFormat) async throws {
+        try await fixture(format: format) { f in
+            let converter = MaskDataFormatConverter(tech: .standard())
+            let source = Data("""
+                VERSION 5.8 ; DESIGN TOP ; UNITS DISTANCE MICRONS 2000 ;
+                PINS 1 ; - b + NET b + DIRECTION INOUT + LAYER M1 ( 0 0 ) ( 3080 680 ) + FIXED ( -120 -1260 ) N ; END PINS
+                NETS 1 ; - b ( PIN b ) ; END NETS END DESIGN
+                """.utf8)
+            let document = try converter.importFromData(source, format: .def)
+            try converter.exportDocument(document, to: f.request.layoutURL, format: format)
+            let restored = try converter.importDocument(from: f.request.layoutURL, format: format)
+            let pin = try #require(restored.cells.first?.pins.first)
+            #expect(pin.position == .init(x: 1420.0 / 2000, y: -920.0 / 2000))
+            #expect(pin.size == .init(width: 3080.0 / 2000, height: 680.0 / 2000))
+            #expect(restored.cells.first?.nets.first { $0.id == pin.netID }?.name == "b")
+
+            let layer = LayoutLayerID(name: "M1", purpose: "drawing")
+            let capture = try LayoutConnectivityExtractor().captureConductors(document: restored, tech: .standard(),
+                conductiveLayers: [layer], cellID: restored.topCellID)
+            func coordinate(_ sourceDatabaseUnits: Int32) throws -> Int32 {
+                try #require(Int32(exactly: capture.coordinateUnits.scale.databaseUnits(
+                    forMicrometers: Double(sourceDatabaseUnits) / 2000)))
+            }
+            let minX = try coordinate(-120), maxX = try coordinate(2960)
+            let minY = try coordinate(-1260), maxY = try coordinate(-580)
+            let configuration = try NativePEXConfiguration(layoutTechnology: .standard(),
+                layers: [.init(layerID: layer, electricalName: "M1", isConductive: true)],
+                supplementalPins: [], netBindings: [.init(selector: .sourceDeclared(occurrenceIndex: 0,
+                    expectedCellName: "TOP", sourceNetName: "b"), netName: .init("b"))],
+                electrodeBindings: [.init(pinIndex: 0, terminal: .init(netName: .init("b"), nodeName: .init("b")),
+                    faces: [.init(side: .minX, coordinate: minX, begin: minY, end: maxY)])],
+                expectedCoordinateUnits: capture.coordinateUnits,
+                maximumCellSpanDatabaseUnits: try coordinate(3080))
+            let input = try #require(f.request.nativeInput)
+            try JSONEncoder().encode(configuration).write(to: input.configurationURL)
+            try Data(".subckt TOP b\n.ends TOP\n".utf8).write(to: f.request.sourceNetlistURL)
+
+            let result = try await DefaultPEXEngine.withDefaults().run(f.request)
+            #expect(result.status == .success)
+            let ir = try #require(result.cornerResults.first?.ir)
+            #expect(ir.nets.map(\.name) == [.init("b")])
+            let expectedCapacitance = (1.54 * 0.34 * 1e-12 * 1e-4) + (2 * (1.54 + 0.34) * 1e-6 * 1e-10)
+            #expect(abs(ir.nets[0].totalGroundCapF - expectedCapacitance) < 1e-28)
+            let workspace = PEXRunWorkspace(baseURL: f.root, runID: result.runID)
+            let resolver = try PEXArtifactResolver(workspace: workspace, manifest: result.artifactManifest)
+            let record = try #require(resolver.records(kind: .processEvidence, availability: .available).first {
+                $0.declaration.relativePath.stringValue.hasSuffix(NativePEXTopologyEvidence.artifactFileName)
+            })
+            let evidence = try JSONDecoder().decode(NativePEXTopologyEvidence.self,
+                from: Data(contentsOf: resolver.validatedURL(for: record)))
+            #expect(evidence.pins.count == 1 && evidence.ports.count == 1 && evidence.electrodeContacts.count == 1)
+            #expect(evidence.opens.isEmpty && evidence.shortComponentIndices.isEmpty)
+            #expect(evidence.coordinateUnits == capture.coordinateUnits)
+            #expect(evidence.numericNodes.count == 1 && evidence.numericNodes[0].bounds == [minX, maxX, minY, maxY])
+            #expect(evidence.ports[0].terminal == .init(netName: .init("b"), nodeName: .init("b")))
+            #expect(evidence.electrodeContacts[0].ohms.isFinite && evidence.electrodeContacts[0].ohms > 0)
+            let loaded = try PEXArtifactStore(workspace: workspace).loadResult()
+            #expect(loaded.status == .success && loaded.cornerResults.first?.ir == ir)
+            #expect(loaded.artifactManifest.backendExecutions == result.artifactManifest.backendExecutions)
+        }
+    }
+
     @Test(arguments: [LayoutFileFormat.gds, .oasis])
     func publicRunCalculatesAnalyticalRCAndReloadsObservedIdentity(format: LayoutFileFormat) async throws {
         try await fixture(format: format) { f in

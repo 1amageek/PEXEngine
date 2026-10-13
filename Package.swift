@@ -30,7 +30,7 @@ let package = Package(
         circuiteFoundationDependency,
         signoffToolSupportDependency,
         .package(url: "https://github.com/1amageek/semiconductor-layout.git",
-                 revision: "665807b7805355fb35c5d3759582f4711ef739bc"),
+                 revision: "1a62bcccd55867b6898ecda5cca94d44c6739896"),
     ],
     targets: [
         .target(
@@ -111,6 +111,7 @@ let package = Package(
                 .product(name: "LayoutIO", package: "semiconductor-layout"),
                 .product(name: "LayoutCore", package: "semiconductor-layout"),
                 .product(name: "LayoutTech", package: "semiconductor-layout"),
+                .product(name: "LayoutVerify", package: "semiconductor-layout"),
                 .product(name: "SignoffToolSupport", package: "SignoffToolSupport"),
             ],
             resources: [
