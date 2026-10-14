@@ -30,7 +30,7 @@ let package = Package(
         circuiteFoundationDependency,
         signoffToolSupportDependency,
         .package(url: "https://github.com/1amageek/semiconductor-layout.git",
-                 revision: "6fd23eee1f680bdf84273abd2218c749a43b0667"),
+                 revision: "3f603003ad73c8d6162fa122e2c52212fd812eb7"),
     ],
     targets: [
         .target(
