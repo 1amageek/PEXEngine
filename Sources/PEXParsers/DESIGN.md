@@ -47,9 +47,26 @@ leaf bindings instead of connecting distinct terminals together implicitly.
 SPEF uses a mandatory versioned name-map identity annotation, globally injective
 pin tokens and net:number internal tokens. Actual CAP/RES/INDUC records own
 values and endpoints; lowering restores exact scoped leaf names and node kinds.
-The default encoded terminal profile is unchanged. Explicit
+Existing nil-instance terminal encodings remain unchanged. Explicit
 `SPEFWriterOptions.TerminalTokenProfile.canonical` uses each pin's exact canonical
 NodeName as its standard terminal token, with no caller-supplied replacement map.
+Instance pin ownership is retained in an optional identity-node instancePath. A
+pin with a source instancePath is emitted as standard *I and is excluded from
+*PORTS; a nil path remains *P. Canonical tokens must exactly have the declared
+instance path followed by the header delimiter and a nonempty pin leaf. The
+encoded profile uses a deterministic encoded instance prefix plus its prior
+injective pin token. Generated lowering cross-checks exact *I/*P role, token/path
+agreement, one connection per annotated pin and the complete top-port inventory
+before restoring the path. Missing or conflicting roles and fabricated paths fail.
+The shared standard identity lowerer restores only an explicit verified path map
+supplied by that checked SPEF branch. Its default map is empty; generated SPICE
+annotations cannot introduce instance paths and preserve their previous nil-path
+semantics. sourceFormat strings confer no authority.
+Legacy annotations omit the optional field and retain nil-path behavior. This
+change preserves pin identity and zero-ohm electrical-equivalence operators; it
+does not reconstruct arbitrary internal-node instance metadata. Ordinary external
+SPEF parsing retains its existing separate standard inference path.
+
 Global pin/internal/reserved-reference collisions and unsupported literal
 backslash spellings fail export. A canonical pin may share its token with its own
 net root: top port `a` on net `a` remains the exact scoped node `(a,a)`, not a

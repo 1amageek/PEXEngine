@@ -99,7 +99,7 @@ public struct SPEFWriter: Sendable {
         if !connections.isEmpty {
             lines.append("*CONN")
             for node in connections {
-                let marker = "P"
+                let marker = node.instancePath == nil ? "P" : "I"
                 lines.append("*\(marker) \(try localNodeToken(NodeRef(netName: net.name, nodeName: node.name), nameMap: nameMap)) B\(coordinateSuffix(node.coordinate))")
             }
             for node in nodeCoordinates {
@@ -228,7 +228,7 @@ public struct SPEFWriter: Sendable {
 
     private func portNodes(in ir: ParasiticIR) throws -> [(ref: NodeRef, node: ParasiticNode)] {
         ir.nets.flatMap { net in
-            net.nodes.filter { $0.kind == .pin }.map { (NodeRef(netName: net.name, nodeName: $0.name), $0) }
+            net.nodes.filter { $0.kind == .pin && $0.instancePath == nil }.map { (NodeRef(netName: net.name, nodeName: $0.name), $0) }
         }.sorted { $0.ref.netName.value + ":" + $0.ref.nodeName.value < $1.ref.netName.value + ":" + $1.ref.nodeName.value }
     }
 
@@ -306,8 +306,22 @@ public struct SPEFWriter: Sendable {
             collectWritableName(net.name.value, into: &names)
             for (index, node) in net.nodes.sorted(by: { $0.name.value < $1.name.value }).enumerated() {
                 let ref = NodeRef(netName: net.name, nodeName: node.name)
-                let pin = options.terminalTokenProfile == .canonical ? node.name.value
+                var pin = options.terminalTokenProfile == .canonical ? node.name.value
                     : "PEX_PIN_" + PEXSPICEIdentity.hex(net.name.value) + "_" + PEXSPICEIdentity.hex(node.name.value)
+                if node.kind == .pin, let path = node.instancePath {
+                    let prefix = path.value + options.delimiter
+                    guard !path.value.isEmpty, !options.delimiter.isEmpty,
+                          node.name.value.hasPrefix(prefix) else {
+                        throw SPEFWriterError.invalidIdentifier("Instance pin name disagrees with its declared instance path")
+                    }
+                    let leaf = node.name.value.dropFirst(prefix.count)
+                    guard !leaf.isEmpty, !leaf.contains(options.delimiter) else {
+                        throw SPEFWriterError.invalidIdentifier("Instance pin requires one exact pin leaf after the delimiter")
+                    }
+                    if options.terminalTokenProfile != .canonical {
+                        pin = "PEX_INSTANCE_" + PEXSPICEIdentity.hex(path.value) + options.delimiter + pin
+                    }
+                }
                 let value = node.kind == .pin ? pin
                     : net.name.value + options.delimiter + String(index + 1)
                 try validateWritableName(value)
@@ -321,7 +335,7 @@ public struct SPEFWriter: Sendable {
                     }
                 }
                 tokens[ref] = value
-                identityNodes[value] = .init(ref: ref, kind: node.kind)
+                identityNodes[value] = .init(ref: ref, kind: node.kind, instancePath: node.kind == .pin ? node.instancePath : nil)
                 collectWritableName(value, into: &names)
             }
         }
