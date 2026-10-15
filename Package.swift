@@ -49,14 +49,14 @@ let package = Package(
                 .product(name: "SignoffToolSupport", package: "SignoffToolSupport"),
             ], exclude: ["DESIGN.md", "NativeBackend/DESIGN.md", "ProcessExecution/DESIGN.md"]
         ),
-        .target(name: "PEXParsers", dependencies: ["PEXCore"], exclude: ["DESIGN.md"]),
+        .target(name: "PEXParsers", dependencies: ["PEXCore"], exclude: ["DESIGN.md", "OpenRCXRules/DESIGN.md"]),
         .target(name: "PEXNative", dependencies: [
             "PEXCore",
             .product(name: "CircuiteFoundation", package: "CircuiteFoundation"),
             .product(name: "CircuiteFoundationFoundation", package: "CircuiteFoundation"),
             .product(name: "LayoutCore", package: "semiconductor-layout"),
             .product(name: "LayoutVerify", package: "semiconductor-layout"),
-        ], exclude: ["DESIGN.md", "SheetExtraction/DESIGN.md", "ElectrodeConstruction/DESIGN.md", "CanonicalProjection/DESIGN.md", "InputPreparation/DESIGN.md", "CodeImage/DESIGN.md"]),
+        ], exclude: ["DESIGN.md", "SheetExtraction/DESIGN.md", "ElectrodeConstruction/DESIGN.md", "CanonicalProjection/DESIGN.md", "InputPreparation/DESIGN.md", "CodeImage/DESIGN.md", "RoutedRuleExtraction/DESIGN.md"]),
         .target(name: "PEXPersistence", dependencies: ["PEXCore"], exclude: ["DESIGN.md", "NativeInputCapture/DESIGN.md"]),
         .target(name: "PEXRuntime", dependencies: [
             "PEXCore", "PEXAdapters", "PEXParsers", "PEXPersistence",
@@ -84,7 +84,7 @@ let package = Package(
             resources: [.copy("Fixtures/pex-evidence-packet-v3.json")]
         ),
         .testTarget(name: "PEXNativeTests", dependencies: [
-            "PEXNative", "PEXCore",
+            "PEXNative", "PEXCore", "PEXParsers",
             .product(name: "CircuiteFoundation", package: "CircuiteFoundation"),
             .product(name: "LayoutIO", package: "semiconductor-layout"),
             .product(name: "LayoutCore", package: "semiconductor-layout"),

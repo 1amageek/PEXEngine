@@ -3,7 +3,8 @@
 ## Purpose and Scope
 
 Own standard parasitic parsing, canonical lowering and deterministic export.
-Parent: [PEXEngine](../../DESIGN.md). No children.
+Parent: [PEXEngine](../../DESIGN.md).
+Child: [OpenRCXRules](OpenRCXRules/DESIGN.md) owns the separate bounded technology-rule compiler.
 
 ## Responsibilities and Boundaries
 
@@ -16,6 +17,7 @@ outputs describe the actual operator graph, not an independently serialized IR.
 | Design | Relationship | Contract Used | Summary | Cautions |
 |---|---|---|---|---|
 | [PEXEngine](../../DESIGN.md) | parent | Standard artifact output | Composed runtime | Typed export rejection must remain failure |
+| [OpenRCXRules](OpenRCXRules/DESIGN.md) | child | Checked original OpenRCX source tables | Direct Native source intake | Compilation does not qualify extraction |
 | [PEXCore](../PEXCore/DESIGN.md) | depends on | NodeRef, ParasiticIR | Scoped canonical graph | Nil capacitor endpoint means the explicit model reference |
 | [CanonicalProjection](../PEXNative/CanonicalProjection/DESIGN.md) | used by | Scoped endpoints and reference metadata | Native physical graph | Cross-net short resistors must never merge logical scopes |
 
