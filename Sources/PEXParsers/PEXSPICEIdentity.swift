@@ -13,6 +13,8 @@ struct PEXSPICEIdentity: Sendable, Codable {
     let elementKinds: [String: ElementKind]
     let referenceName: String
     let referenceToken: String
+    /// Nil preserves the original generated annotation encoding for existing writers.
+    var canonicalTerminals: Bool? = nil
 
     func comment() throws -> String {
         let encoder = JSONEncoder()

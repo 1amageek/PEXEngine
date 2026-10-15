@@ -9,7 +9,12 @@ public struct SPEFLowering: Sendable {
         cornerID: PEXCornerID,
         options: PEXRunOptions = .default
     ) throws -> ParasiticIR {
-        if tree.header.program?.hasSuffix(" PEX_IDENTITY_V1") == true {
+        let generated = tree.header.program?.hasSuffix(" PEX_IDENTITY_V1") == true
+        let annotated = tree.nameMap.values.contains { $0.hasPrefix("PEX_IDENTITY_V1_") }
+        if (tree.header.program?.contains(" PEX_CANONICAL_TERMINALS_V1") == true || annotated), !generated {
+            throw PEXError.parseFailed(cornerID: cornerID, message: "SPEF identity annotation requires its generated profile marker")
+        }
+        if generated {
             return try lowerGenerated(tree, cornerID: cornerID, options: options)
         }
         let (capScale, resScale, inductScale) = unitScaleFactors(from: tree.header)
@@ -283,6 +288,21 @@ public struct SPEFLowering: Sendable {
         }
         guard let identity = try PEXSPICEIdentity.read(PEXSPICEIdentity.marker + Data(bytes).base64EncodedString(), cornerID: cornerID, caseInsensitive: false) else {
             throw PEXError.parseFailed(cornerID: cornerID, message: "Missing SPEF identity annotation")
+        }
+        let canonical = tree.header.program?.contains(" PEX_CANONICAL_TERMINALS_V1") == true
+        guard identity.canonicalTerminals == nil || identity.canonicalTerminals == true,
+              canonical == (identity.canonicalTerminals == true) else {
+            throw PEXError.parseFailed(cornerID: cornerID, message: "SPEF terminal profile marker disagrees with its identity annotation")
+        }
+        if canonical {
+            let roots = Set(tree.nets.map { resolveNameMap($0.netName, nameMap: tree.nameMap) })
+            guard identity.referenceToken == "0", identity.referenceName == "0",
+                  identity.nodes.allSatisfy({ token, node in
+                      !token.contains("\\") && token != "0" && !roots.contains(token)
+                          && (node.kind != .pin || token == node.ref.nodeName.value)
+                  }) else {
+                throw PEXError.parseFailed(cornerID: cornerID, message: "Canonical SPEF token disagrees with scoped identity")
+            }
         }
         let scales = unitScaleFactors(from: tree.header)
         var records: [PEXStandardIdentityLowering.Record] = []

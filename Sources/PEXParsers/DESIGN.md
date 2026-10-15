@@ -45,6 +45,26 @@ leaf bindings instead of connecting distinct terminals together implicitly.
 SPEF uses a mandatory versioned name-map identity annotation, globally injective
 pin tokens and net:number internal tokens. Actual CAP/RES/INDUC records own
 values and endpoints; lowering restores exact scoped leaf names and node kinds.
+The default encoded terminal profile is unchanged. Explicit
+`SPEFWriterOptions.TerminalTokenProfile.canonical` uses each pin's exact canonical
+NodeName as its standard terminal token, with no caller-supplied replacement map.
+Global pin/internal/net-root/reserved-reference collisions and unsupported literal
+backslash spellings fail export. Canonical tokens and net names must start with a
+letter, underscore, dollar or hash and remain in the existing parser's lossless
+identifier subset; numeric-leading and leading punctuation spellings and the
+reserved identity-annotation prefix fail rather than normalize the source name.
+Supported special characters use the existing
+name map without changing canonical identity. The canonical program marker retains
+the mandatory identity annotation with `canonicalTerminals: true`; the default
+annotation omits that optional field and keeps its original encoded bytes. Marker
+and flag must agree. Any annotation presence requires the generated marker, so
+marker stripping cannot downgrade to heuristic lowering. Duplicate NAME_MAP IDs,
+including identical repeated values, fail before dictionary publication. Generated
+lowering additionally requires each
+pin token to equal its annotated canonical name and declared owner. Duplicate,
+missing or conflicting annotations fail. A standard timing consumer reads these
+actual terminal tokens/operators without decoding the private PEX annotation.
+That consumer does not claim PEX metadata restoration or annotation authenticity.
 Internal coordinates are emitted only in net blocks with a declared pin connection,
 because the portable grammar requires at least one *P/*I before *N. A pinless
 net retains every scoped node and operator but omits coordinates. The profile
