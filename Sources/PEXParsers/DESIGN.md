@@ -48,8 +48,13 @@ values and endpoints; lowering restores exact scoped leaf names and node kinds.
 The default encoded terminal profile is unchanged. Explicit
 `SPEFWriterOptions.TerminalTokenProfile.canonical` uses each pin's exact canonical
 NodeName as its standard terminal token, with no caller-supplied replacement map.
-Global pin/internal/net-root/reserved-reference collisions and unsupported literal
-backslash spellings fail export. Canonical tokens and net names must start with a
+Global pin/internal/reserved-reference collisions and unsupported literal
+backslash spellings fail export. A canonical pin may share its token with its own
+net root: top port `a` on net `a` remains the exact scoped node `(a,a)`, not a
+second node or a renamed terminal. A token naming another net root, or an internal
+node colliding with any net root, remains ambiguous and fails. Generated lowering
+checks the same owner/kind condition against the identity annotation and actual
+net block. Canonical tokens and net names must start with a
 letter, underscore, dollar or hash and remain in the existing parser's lossless
 identifier subset; numeric-leading and leading punctuation spellings and the
 reserved identity-annotation prefix fail rather than normalize the source name.

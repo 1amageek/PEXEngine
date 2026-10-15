@@ -316,7 +316,7 @@ public struct SPEFWriter: Sendable {
                 }
                 if options.terminalTokenProfile == .canonical {
                     try validateCanonicalToken(value)
-                    guard value != "0", !netRoots.contains(value) else {
+                    guard value != "0", !netRoots.contains(value) || (node.kind == .pin && value == net.name.value) else {
                         throw SPEFWriterError.invalidIdentifier("Ambiguous canonical terminal or internal token")
                     }
                 }

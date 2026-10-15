@@ -52,7 +52,7 @@ struct SPEFCanonicalTerminalTests {
     }
 
     @Test func canonicalCollisionsAndAmbiguousEscapingRefuse() throws {
-        for pins in [["0", "sink"], ["n", "sink"], ["bad\\name", "sink"], ["white space", "sink"],
+        for pins in [["0", "sink"], ["bad\\name", "sink"], ["white space", "sink"],
                      ["01", "sink"], ["/pin", "sink"], [":pin", "sink"], ["[pin]", "sink"], ["PEX_IDENTITY_V1_aa$", "sink"]] {
             #expect(throws: SPEFWriterError.self) { _ = try canonical(fixture(pins)) }
         }
@@ -67,6 +67,25 @@ struct SPEFCanonicalTerminalTests {
             }, metadata: [:])
         #expect(throws: SPEFWriterError.self) { _ = try canonical(both) }
         #expect(try SPEFWriter().write(both).contains("PEX_PIN_"))
+    }
+
+    @Test func sameOwnerTopPortAndNetRootShareOneCanonicalToken() throws {
+        let ir = fixture(["a", "U1:A"], netName: "a")
+        let text = try canonical(ir)
+        #expect(text.contains("*D_NET a ") && text.contains("*P a B") && text.contains("*P U1:A B"))
+        #expect(text.contains("1 a U1:A 0"))
+        let restored = try parse(text)
+        #expect(restored.nets.count == 1 && restored.nets[0].name.value == "a")
+        #expect(Set(restored.nets[0].nodes.map(\.name)) == Set(ir.nets[0].nodes.map(\.name)))
+        let resistor = try #require(restored.elements.first { $0.kind == .resistor })
+        #expect(resistor.nodeA == ir.elements[0].nodeA && resistor.nodeB == ir.elements[0].nodeB && resistor.value == 0)
+
+        let foreign = fixture(["B", "sinkA"], netName: "A"), other = fixture(["sourceB", "sinkB"], netName: "B")
+        let both = ParasiticIR(version: ParasiticIR.currentVersion, cornerID: "tt", units: .canonical,
+            nets: foreign.nets + other.nets, elements: foreign.elements + other.elements.map {
+                .init(id: "B" + $0.id, kind: $0.kind, nodeA: $0.nodeA, nodeB: $0.nodeB, value: $0.value, source: $0.source)
+            }, metadata: [:])
+        #expect(throws: SPEFWriterError.self) { _ = try canonical(both) }
     }
 
     @Test func forgedMissingDuplicateAndConflictingAnnotationsCannotRestoreIdentity() throws {

@@ -298,7 +298,8 @@ public struct SPEFLowering: Sendable {
             let roots = Set(tree.nets.map { resolveNameMap($0.netName, nameMap: tree.nameMap) })
             guard identity.referenceToken == "0", identity.referenceName == "0",
                   identity.nodes.allSatisfy({ token, node in
-                      !token.contains("\\") && token != "0" && !roots.contains(token)
+                      !token.contains("\\") && token != "0"
+                          && (!roots.contains(token) || (node.kind == .pin && token == node.ref.netName.value))
                           && (node.kind != .pin || token == node.ref.nodeName.value)
                   }) else {
                 throw PEXError.parseFailed(cornerID: cornerID, message: "Canonical SPEF token disagrees with scoped identity")
