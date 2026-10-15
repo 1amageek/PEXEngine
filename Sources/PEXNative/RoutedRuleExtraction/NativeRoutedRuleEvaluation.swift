@@ -2,6 +2,7 @@ import PEXCore
 
 /// Numerical source-law result and exact source evidence, without checked authority.
 public struct NativeRoutedRuleEvaluation: Sendable {
+    public let workVisitsConsumed: Int
     public let context: PEXOpenRCXSourceModel.Context
     public let selectedWidthMicrons: Double
     public let tableSourceRange: PEXOpenRCXSourceModel.SourceRange

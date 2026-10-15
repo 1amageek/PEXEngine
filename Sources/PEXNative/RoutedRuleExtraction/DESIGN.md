@@ -2,9 +2,10 @@
 
 ## Purpose and Scope
 
-Owns the numerical query law for the pinned OpenRCX v1 rule source. Parent:
-[PEXNative](../DESIGN.md). No children. Complete routed geometry extraction is a
-separate pending contract; this component currently exposes only rule evaluation.
+Owns the numerical query law and source-bound routed RC graph calculation for
+the pinned OpenRCX v1 rule source. Parent: [PEXNative](../DESIGN.md). No children.
+Runtime source decoding/authenticity and independent qualification remain
+separate ownership boundaries.
 
 ## Responsibilities and Boundaries
 
@@ -125,10 +126,10 @@ their separate completion evidence before postroute success can be reported.
 
 ## Routed Geometry Contract
 
-The next implementation stage owns a Native engineering no-merge graph. It uses
+The routed implementation owns a Native engineering no-merge graph. It uses
 the pinned rule/context law without reproducing OpenRCX's internal `dbRSeg`
-optimizer grouping or identifiers. The current callable numerical query API does
-not yet implement this stage.
+optimizer grouping or identifiers. `PinnedRoutedPEXCalculator` implements the
+`NativeRoutedPEXCalculating` protocol over immutable `NativeRoutedPEXInput`.
 
 | Input | Owner and exact meaning |
 |---|---|
@@ -159,15 +160,37 @@ flowchart TD
 
 Mutable computation is run-local. One ledger charges geometry searches, source
 queries, coordinate partitions, graph emission and evidence receipts cumulatively.
+Each query receives the remaining run work ceiling and returns exact
+`workVisitsConsumed`; the run subtracts that value before another query.
 Standalone query limits do not stand in for whole-run resource bounds. Output is
 published only after all required contexts and graph operators complete.
+The source-artifact collection is admitted by array count against input-record
+and work budgets, including cancellation, before allocating or constructing its
+identity Set. Each artifact consumes one input record; Set construction and
+subsequent artifact validation are separate charged work passes. Duplicate or
+malformed oversized arrays cannot bypass this preallocation admission by failing
+identity validation before the quota checks.
 
 ### Context Construction
+
+The single layer pitch is the pinned consumer's `dbTechLayer::getPitch()` value,
+which returns `pitch_x_` independently of preferred direction. The LEF reader
+stores a scalar PITCH in both axes and stores XY PITCH in the original X/Y order
+(`src/odb/src/lefin/lefin.cpp` 637-640; `src/odb/src/db/dbTechLayer.cpp` 1908-1943).
+`extFlow.cpp` 296 consumes that single X pitch for search and GS setup. Anisotropic
+LEF pitch is admitted; selecting Y pitch for horizontal routes would change this
+source law. DEF first-track origins remain independently bound on both axes.
 
 Same-layer directional search uses ordered pitch tracks and physical-base
 subtracks, including the pinned inclusive high-edge clones. Each source begins
 with its complete longitudinal interval. Nearer target tracks consume only their
 visible positive-overlap intervals; farther targets see the remaining intervals.
+Diagonal context is anchored to the actual pitch-track head: the first placement
+of a wire uses its physical base, while higher-track clones use the pitch-track
+base. The head is the minimum of all such placed subtrack bases in that track,
+independent of insertion order. The original wire's physical bbox remains intact;
+using its base for every clone or using pitch base for every original changes
+which diagonal targets are visible.
 A gap at or above `lateralContextTracks * sourceLayerPitch` does not form a pair.
 The ordinary high-direction pass emits pairs and empty intervals; the all-net
 reverse pass emits empty intervals only. Same-net geometric pairs remain in the
@@ -203,7 +226,12 @@ uncovered-length capacitance formula.
 
 Diagonal context uses same-orientation search grids, not GS or perpendicular
 context. Ordered neighboring tracks, clone-to-original deduplication, source-track
-callback order and the per-context overlap cursor lifetime are preserved.
+callback order and the per-context overlap cursor lifetime are preserved. The
+consumer `Track::couplingCaps` initialization callback resets diagonal target
+cursors at each subtrack/direction pass; cursors advance across source callbacks
+inside that pass and reset before the reverse pass. Pitch-track lifetime alone
+would lose or misattribute the reverse-side overlap when both source edges lie
+inside one pitch track.
 `computeDiagOU` visits `0,+1,-1,+2,-2,+3,-3`, subtracting covered intervals before
 farther tracks. DIAGUNDER consumes its fringe source column. Pinned `extmain.cpp::initDgContextArray` sets diagonal context depth to three
 layers, distinct from the five-layer GS context option. The v1 `run` calls this
@@ -241,7 +269,8 @@ This is an explicit Native engineering correction: coefficient/context/source
 selection are retained, every positive quantity is accounted once, and bitwise
 consumer aggregate parity is not claimed for that omission. Independent
 physical/reference validation must justify this corrected emission. Same-net table coupling is suppressed and same-net fringe uses the
-pinned half-fringe flag. Positive source C is emitted once into the resulting
+pinned half-fringe flag. Same-net DIAGUNDER fringe follows the source consumer's
+explicit target-ground fallback, rather than discarding that positive quantity. Positive source C is emitted once into the resulting
 network, with exact source-query receipts.
 
 Via base C preserves the executed consumer overwrite law described above and
@@ -266,3 +295,21 @@ Original three-corner source scalar correlation and independent distributed
 resistance/delay/slew validation are required before production/qualification.
 Native pi discretization is an explicit engineering choice; matching internal
 OpenRCX topology or passing structural/type checks is not its completion proof.
+
+`RoutedPEXCalculationTests` exercises isolated and interacting graphs, nearest
+partial visibility, threshold equality, deterministic input reordering, actual
+T-junction connectivity, diagonal signal/reference targets, explicit cut R and
+highest landing overwrite, offending short/duplicate geometry, unavailable active
+queries, cancellation and cumulative run limits. Input internal node identities must be normalized per net/layer/coordinate.
+Distinct real terminal identities may share that coordinate only after each
+terminal proves actual contact with the admitted same-net conductor. At most one
+nonterminal node may belong to that same-point group; multiple internal aliases
+remain ambiguous and fail. Native retains every terminal NodeRef, chooses the
+existing internal junction or creates a deterministic internal junction, and emits
+an explicit zero-ohm connection from each distinct terminal to that junction.
+This zero denotes proven topological electrical equivalence at one point, not
+an approximation of unmeasured resistance. It adds no wire/via R or C. Cross-net
+contact and missing terminal contact still fail with actual source identities.
+SPEF serialization must preserve every pin identity and zero-ohm equivalence.
+Conductive contacts outside the admitted centerline/junction contract fail rather
+than inventing electrical connectivity.

@@ -116,7 +116,7 @@ public struct PinnedOpenRCXRuleEvaluator: NativeRoutedRuleEvaluating {
         guard cc.isFinite, fr.isFinite, r.isFinite, cc >= 0, fr >= 0, r >= 0,
               selected.coupling == 0 || cc > 0, selected.fringe == 0 || fr > 0,
               selected.resistance == 0 || r > 0 else { throw .unrepresentableArithmetic }
-        return NativeRoutedRuleEvaluation(context: context, selectedWidthMicrons: table.widthMicrons,
+        return NativeRoutedRuleEvaluation(workVisitsConsumed: maximumWorkVisits - remaining, context: context, selectedWidthMicrons: table.widthMicrons,
             tableSourceRange: table.sourceRange, sampleSourceRanges: selected.ranges,
             evaluatedDistanceDatabaseUnits: selected.distance,
             couplingFaradsPerDatabaseUnit: cc, fringeFaradsPerDatabaseUnit: fr,
