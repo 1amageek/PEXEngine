@@ -35,7 +35,7 @@ public struct SPEFWriter: Sendable {
         if !nameMap.entries.isEmpty {
             lines.append("*NAME_MAP")
             for entry in nameMap.entries {
-                lines.append("*\(entry.id) \(entry.name)")
+                lines.append("*\(entry.id) \(entry.name.replacingOccurrences(of: "-", with: "\\-"))")
             }
             lines.append("")
         }
@@ -408,7 +408,9 @@ public struct SPEFWriter: Sendable {
         if value.rangeOfCharacter(from: .whitespacesAndNewlines) != nil || value.contains("\"") {
             return false
         }
-        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_./:\\[]$#"))
+        // A literal backslash cannot also introduce the emitted hyphen escape.
+        if value.contains("-") && value.contains("\\") { return false }
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_./:\\[]$#-"))
         return value.unicodeScalars.allSatisfy { allowed.contains($0) }
     }
 

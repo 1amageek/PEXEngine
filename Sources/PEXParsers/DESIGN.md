@@ -96,6 +96,30 @@ Positive capacitance that underflows to zero at either unit-conversion boundary
 is unrepresentable and throws a typed writer failure; original zero CAP remains
 valid and is retained in the output graph.
 
+### Lossless Hyphen Identity
+
+Canonical net and terminal names retain their exact semantic spelling. A hyphen
+is emitted as `\-` in NAME_MAP values; map keys and identity annotations retain
+the unescaped name. The lexer decodes that scoped escape before parser/lowering
+identity checks. Raw integer suffixes such as `net-0` remain one identifier;
+an unescaped letter suffix such as `net-name` is outside this lexical profile.
+Signed numeric values retain the existing number branch. Literal backslash plus
+hyphen names are rejected rather than given two possible semantic identities.
+Existing successful output spellings remain unchanged, including the default
+generated terminal dialect. Injectivity, owner, internal-token, reserved-prefix
+and annotation checks remain authoritative after escape decoding.
+
+`Tests/PEXParsersTests/SPEFHyphenIdentityTests.swift` owns exact standard-profile
+IR round trips, canonical terminal/net identity, raw and escaped NAME_MAP syntax,
+negative numeric lexing, R0, coupling, collision and map-tampering rejection.
+Arbitrary native provenance metadata is bound separately and is not an additional
+SPEF schema. This lexical contract follows the pinned
+[OpenSTA lexer](https://github.com/The-OpenROAD-Project/OpenSTA/blob/536061898d5ba3af6e6d09cd99bb4baa88db70ab/parasitics/SpefLex.ll):
+hyphen is a special escaped character and INTEGER is allowed within IDENT.
+Runtime Timing consumption and the actual candidate are upper integration
+verification responsibilities; parser round trip does not establish extraction
+or manufacturing qualification.
+
 ## State, Ownership, and Lifecycle
 
 All maps and parsing state are call-local. No shared mutable storage, async
