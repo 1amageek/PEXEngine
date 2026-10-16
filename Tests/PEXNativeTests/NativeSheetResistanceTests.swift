@@ -163,6 +163,66 @@ struct NativeSheetResistanceTests {
         }
     }
 
+    @Test func actualThreeRectanglePortNeedsOnlyItsRealViaLandingIntersection() throws {
+        let input = try threeRectanglePort()
+        let result = try calculate(input, span: 170)
+        #expect(abs(try resistance(result) - 4) < 1e-10)
+        #expect(result.input.terminals[0].contacts.count == 3)
+        #expect(result.input.terminals == input.terminals)
+        let assignment = try #require(result.terminalAssignments.first { $0.ref == input.terminals[0].ref })
+        #expect(!assignment.cellIndices.isEmpty)
+        let landing = rect(1065, 2125, 1235, 2295)
+        for index in assignment.cellIndices {
+            let cell = result.cells[index]
+            #expect(cell.layerName == "M1")
+            #expect(cell.rect.minX >= landing.minX && cell.rect.maxX <= landing.maxX)
+            #expect(cell.rect.minY >= landing.minY && cell.rect.maxY <= landing.maxY)
+        }
+        #expect(result.cells.filter { $0.layerName == "M1" }.allSatisfy {
+            $0.rect.minX >= landing.minX && $0.rect.maxX <= landing.maxX
+                && $0.rect.minY >= landing.minY && $0.rect.maxY <= landing.maxY
+        })
+        #expect(result.resistors.allSatisfy { $0.ohms.isFinite && $0.ohms > 0 })
+    }
+
+    @Test func unusedPortPatchesDoNotHideMissingForeignOrDisconnectedContact() throws {
+        let original = try threeRectanglePort()
+        let a = original.terminals[0]
+        let absent = NativeSheetResistanceInput(conductorUnion: try union([
+            source("remote", rect(5000, 5000, 5170, 5170))]), materials: original.materials,
+            cuts: [], terminals: [a])
+        #expect(throws: NativeSheetResistanceError.missingTerminalContact(a.ref)) { try calculate(absent, span: 170) }
+
+        // This second patch is outside the contacted landing, and must still be inspected.
+        let additional = rect(1140, 1000, 1240, 1100)
+        let lower = source("lower", rect(1065, 2125, 1235, 2295))
+        let upper = source("upper", rect(1005, 2095, 1295, 2325), layer: "M2")
+        let foreign = NativeSheetResistanceInput(conductorUnion: try union([
+            lower, upper, source("foreign", additional, netName: NetName("OTHER"))]),
+            materials: original.materials, cuts: original.cuts, terminals: original.terminals)
+        #expect(throws: NativeSheetResistanceError.invalidInput(reason: "Terminal contacts a foreign net.")) {
+            try calculate(foreign, span: 170)
+        }
+        let disconnected = NativeSheetResistanceInput(conductorUnion: try union([
+            lower, upper, source("island", additional)]), materials: original.materials,
+            cuts: original.cuts, terminals: original.terminals)
+        #expect(throws: NativeSheetResistanceError.disconnectedTerminal(a.ref)) { try calculate(disconnected, span: 170) }
+    }
+
+    private func threeRectanglePort() throws -> NativeSheetResistanceInput {
+        // Exact DBU geometry of the retained buf_1 X PORT and L1M1_PR at (1150, 2210).
+        let landing = rect(1065, 2125, 1235, 2295)
+        let upper = rect(1005, 2095, 1295, 2325)
+        let a = NativeSheetResistanceInput.Terminal(ref: .init(netName: net, nodeName: NodeName("A")), contacts: [
+            .init(layerName: "M1", rect: rect(1025, 1560, 1295, 2465)),
+            .init(layerName: "M1", rect: rect(1115, 760, 1295, 1560)),
+            .init(layerName: "M1", rect: rect(1035, 255, 1295, 760))])
+        return .init(conductorUnion: try union([source("lower", landing), source("upper", upper, layer: "M2")]),
+            materials: [.init(layerName: "M1", sheetOhms: 1), .init(layerName: "M2", sheetOhms: 1)],
+            cuts: [.init(sourceID: "L1M1_PR.cut", netName: net, lowerLayerName: "M1", upperLayerName: "M2",
+                         rect: landing, sourceOhms: 4)], terminals: [a, terminal("B", upper, layer: "M2")])
+    }
+
     @Test func cornerContactDoesNotConnectAndDifferentNetContactIsAShort() throws {
         let a = source("A", rect(0, 0, 20, 20)), b = source("B", rect(20, 20, 40, 40))
         let pin = terminal("A", rect(0, 0, 40, 40))

@@ -81,6 +81,17 @@ terminal references remain in the port assignment inventory, including proven
 coincident equipotential contact assignments. A pin whose contacts belong to more than one disconnected physical
 metal/cut component fails rather than imposing an internal ideal connection.
 
+The rectangles of one terminal are available contact surfaces, not independent
+routing obligations. For each layer, the electrode is the positive-area
+intersection of their union with the actual same-net routed conductor union.
+At least one such occupied cell is required for the terminal as a whole; an
+untouched rectangle does not fail admission. Every selected cell must still be
+in the same physical metal/cut component, and any foreign-net cell intersecting
+any declared surface is refused. All original contact rectangles remain in the
+retained input. An unused patch creates no cell, ideal link, pin-body resistance,
+or pin capacitance. This distinction does not add the PORT body to the physical
+union or infer a connection between disconnected route islands.
+
 Each individual cut must have its complete physical area covered on both admitted
 metal layers. Its finite cut-center-to-layer operators use the existing area law:
 `Rhalf = sourceCutOhms / 2 * cutArea / fragmentArea`. Thus full equipotential plates

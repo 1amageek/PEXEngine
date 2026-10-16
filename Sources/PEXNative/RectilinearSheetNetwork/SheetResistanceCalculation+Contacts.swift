@@ -18,17 +18,14 @@ extension SheetResistanceCalculation {
             for contact in terminal.contacts {
                 try work.visit()
                 let r = contact.rect
-                var found = false
                 for row in yi[r.minY]!..<yi[r.maxY]! {
                     for column in xi[r.minX]!..<xi[r.maxX]! {
                         try work.visit()
                         guard let index = indices[Key(layer: contact.layerName, x: column, y: row)] else { continue }
                         guard cells[index].net == terminal.ref.netName else { throw .invalidInput(reason: "Terminal contacts a foreign net.") }
-                        found = true
                         if !selected.contains(index) { try work.charge(.inputRecords); selected.insert(index) }
                     }
                 }
-                guard found else { throw .missingTerminalContact(terminal.ref) }
             }
             guard let first = selected.first else { throw .missingTerminalContact(terminal.ref) }
             let root = try physical.root(first, work: &work)
