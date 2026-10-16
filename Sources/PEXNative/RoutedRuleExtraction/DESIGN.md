@@ -313,3 +313,108 @@ contact and missing terminal contact still fail with actual source identities.
 SPEF serialization must preserve every pin identity and zero-ohm equivalence.
 Conductive contacts outside the admitted centerline/junction contract fail rather
 than inventing electrical connectivity.
+
+### Explicit Union-Sheet Execution Contract
+
+Schema-3 host execution selects `unionSheetAreaBoundaryV1`, supplies a mandatory
+positive `maximumCellSpanDatabaseUnits: Int32`, and calls the protocol requirement
+`calculate(input:model:groundCapacitanceModel:maximumCellSpanDatabaseUnits:cornerID:limits:isCancelled:)`.
+The default requirement explicitly refuses unsupported conformers. It never calls
+the legacy numerical method. `UnionSheetRoutedPEXCalculator` composes union R,
+exact source area/boundary C, spatial attachment and source-bound coupling.
+Failures in any component refuse the complete result.
+
+[ConductorUnion](../ConductorUnion/DESIGN.md) owns shared physical coverage,
+[RectilinearSheetNetwork](../RectilinearSheetNetwork/DESIGN.md) owns R, and
+[GroundCapacitance](../GroundCapacitance/DESIGN.md) owns the new source LEF area and
+external-boundary C law. The combined OpenRCX fringe column is not reinterpreted
+as a pure perimeter coefficient. The new numerical geometry/algorithm identity
+is distinct from source-table consumer identity and grants no qualification.
+
+`PinnedRoutedPEXCalculator` remains explicitly named and deprecated for existing
+source-law/legacy comparison tests. It does not implement the new required overload
+and cannot serve as the schema-3 default. Removal waits for independent comparison
+and qualification evidence sufficient to retire those retained comparisons. Old
+numerical evidence is not union-sheet evidence; no silent compatibility selection
+or successful empty/zero coupling fallback is provided.
+
+#### Composite Numerical Model
+
+The preceding source-bbox/centerline description applies to the explicitly named
+legacy calculator. The new composite identity is
+`native-union-sheet-area-boundary-v1`. Its independent submodels are
+`finite-volume-sheet-cut-area-dirichlet-v1`, `lef-area-boundary-v1`, and
+`canonical-union-band-openrcx-empirical-cc-v1`. None asserts full-field accuracy,
+foundry qualification, or equivalence to the pinned bbox consumer.
+
+```text
+admitted original DEF/LEF rectangles, cuts and actual PORT regions
+ -> exact net/layer conductor union (wire plus landing metal)
+ -> finite sheet/cut R with explicit area-Dirichlet PORT assumption
+ -> source LEF union area/external-boundary ground C
+ -> canonical-band empirical CC queries -> actual facing cell intervals
+ -> canonical IR + source/query/attachment observations
+```
+
+Canonical query rectangles are the checked geometry-only union bands. Their long
+axis is the query direction, with a fixed horizontal tie; layer preference does
+not rotate geometry. Original record partition, order, duplicates and mesh span
+do not select that partition. The pinned table evaluator and context traversal
+are reused on these rectangles as an explicitly new empirical approximation.
+Actual query width and selected table width are both retained. Source IDs/facts
+refer to all original contributors, not an arbitrarily selected first record.
+
+Only actual lateral coupling coefficients and the existing diagUnder coupling
+coefficient are consumed. Combined fringe and the legacy highest-landing ground
+law are not emitted. A signal-to-reference coupling is explicitly converted to
+signal ground with role and query provenance; a signal-to-signal coupling remains
+an unordered inter-net operator. Same-net potential differences are owned by R,
+not modeled as inter-net capacitance. Missing active tables remain typed failures.
+
+Spatial attachment consumes common positive longitudinal intervals of actual
+facing cell ports, clipped by the operator and exposed physical boundaries for
+coplanar pairs. It does not spread a scalar over an indiscriminate Cartesian
+product of cells. Interlayer projected-overlap ports use the exact common cell
+footprint area; diagonal nonoverlapping projections use the nearest exposed
+lateral faces. No absent height is replaced by zero. Area ground is apportioned by exact band/cell overlap area;
+edge ground by exact boundary/cell-face length. Positive weights sum exactly in
+checked UInt64 arithmetic. The largest weight (first on ties) receives the final
+remainder; other shares retain their individually rounded positive values.
+The remainder uses the separate Neumaier high sum and correction, not their
+already rounded combined value. Its high part is directed downward by adjacent
+representable values, with a work/cancellation visit before every adjustment,
+until the remaining compensated tail is nonnegative. A positive tail is retained
+as a second parallel capacitor on that same cell/port. This is a representation
+of one contribution, not added physical capacitance. Both operators retain the
+same spatial/source identity. No emitted positive share is discarded to make the
+total match. The recomputed compensated total must equal the original Double
+scalar exactly; there is no tolerance or epsilon expansion. Every emitted scalar
+must be finite and strictly positive; unrepresentable shares, overflow, missing
+coverage or failed conservation refuse the whole calculation. Allocation records
+and both remainder operators are charged before retained growth. Mesh cuts do
+not create physical fringe. Every real terminal identity/instance path is kept;
+zero-ohm links denote only equivalence imposed by the explicit ideal PORT region,
+never an unmeasured wire or cut.
+
+`NativeUnionSheetPEXEvidence` records the exact source/contributor union, mesh
+cells, source cut and original via identities, all numerical resistance element
+IDs, and every spatial attachment including source/reference band and actual
+longitudinal interval. The separate captured input artifact retains original
+terminal/contact/source facts. Codable observations grant no checked authority.
+The legacy `viaLandingReceipts` field is empty for this law because the removed
+highest-landing ground operator is not performed; landing metal is instead fully
+present in the union/ground/CC evidence, not omitted from calculation.
+
+The routed ledger is cumulative. Union bands/boundaries use `trackEntries`,
+contributors use `inputRecords`, mesh cells and numerical nodes use `graphNodes`,
+and emitted operators/attachment records use `graphElements`. Source, coordinate,
+string, query and work limits retain their named counters. The same borrowed
+ledger is returned on failure. Finite logical caps are not allocator/RSS evidence.
+Legacy shared half-cell algebra retains its arithmetic order and failure contract.
+
+`NativeUnionSheetRoutedPEXTests` owns analytic rectangle/contact R and union C,
+the actual short L/via contact, subdivision/order/duplicate invariance, refinement
+conservation, reciprocity, explicit reference conversion, and failure budgets.
+Existing source-law and legacy analytical tests remain comparison/regression
+evidence only. Independent RC/delay/slew qualification and actual same-candidate
+PEX/STA remain separate required gates.

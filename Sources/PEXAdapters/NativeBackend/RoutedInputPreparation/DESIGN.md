@@ -23,6 +23,8 @@ Native is the primary numerical backend; external OpenRCX is correlation evidenc
 | [NativeInput](../../../PEXCore/NativeInput/DESIGN.md) | depends on | Discriminated exact captured references | Configuration identity | URLs are availability |
 | [LogicDesign codec](../../../../../LogicDesign/Sources/LogicDesignSerialization/Codec/DESIGN.md) | depends on | StructuralVerilogSourceDecoding | Owned flat structural syntax and alias components | Source facts do not grant functional proof authority |
 | [OpenRCXRules](../../../PEXParsers/OpenRCXRules/DESIGN.md) | depends on | Exact-source compiler/validation | Source tables | No analytical conversion |
+| [GroundCapacitance](../../../PEXNative/GroundCapacitance/DESIGN.md) | depends on | Explicit LEF area/boundary model | No table-fringe fit, qualification or inferred height |
+| [RectilinearSheetNetwork](../../../PEXNative/RectilinearSheetNetwork/DESIGN.md) | depends on | Finite-volume sheet/contact network and mandatory positive caller span | Span is an explicit operational profile requiring separate measurement qualification |
 | [RoutedRuleExtraction](../../../PEXNative/RoutedRuleExtraction/DESIGN.md) | depends on | NativeRoutedPEXInput, limits and calculating protocol | Numerical owner | Queries alone do not prove routed extraction |
 | [PEXRuntime](../../../PEXRuntime/DESIGN.md) | used by | Corner admission, source checking, persistence | Public API/CLI | Preserve same-input replay |
 
@@ -62,9 +64,12 @@ ranges identify the exact decoded bytes without inventing field byte positions.
 Every requested RC corner has one explicit source selection. Selected process,
 profile, rule table, technology LEF and required library LEFs must be captured.
 No nominal fallback, RC/MOS corner-name inference, hidden PVT scaling or analytical
-height model is permitted. The pinned law is v1, LEF wire resistance, over-cell
-false, zero coupling threshold and no pin capacitance. It retains via and coupling
-obligations; wire-only means no intrinsic cell pin C, not omission of routed vias.
+height model is permitted. The explicitly selected routed algorithm is `native-union-sheet-area-boundary-v1`:
+Native owns physical conductor union, finite-volume sheet/contact resistance and
+independent LEF area/boundary ground capacitance. Original pinned OpenRCX source
+selection remains the separate coupling authority, over-cell false and zero coupling
+threshold. No intrinsic pin capacitance is added. The old per-record centerline R/C
+law is not a fallback for missing new inputs or failed numerical admission.
 
 The Native owner returns the actual canonical network and evidence. The host does
 not recompute coefficients or repair missing topology. Same-candidate functional
@@ -73,12 +78,21 @@ Runtime source-terminal checking and exact captured inputs remain required.
 
 ### Declared configuration and source roles
 
-NativeRoutedPEXConfiguration schema 2 contains PEXRoutedInputSources, explicit
-NativeRoutedPEXLimits, PEXOpenRCXCompilationLimits and NativeRoutedPEXPreparationLimits.
+NativeRoutedPEXConfiguration schema 3 contains PEXRoutedInputSources, mandatory
+algorithm `.unionSheetAreaBoundaryV1`, mandatory positive Int32
+`maximumCellSpanDatabaseUnits`, explicit NativeRoutedPEXLimits,
+PEXOpenRCXCompilationLimits and NativeRoutedPEXPreparationLimits. No mesh-span
+default is inferred from width, source pitch, fixture dimensions or old budgets.
+The caller chooses that finite operational profile; convergence and numerical
+qualification are separately measured. Schemas 1 and 2 are refused, never silently
+reinterpreted as the new law.
 Construction and JSON decode are declarations, not qualification.
 NativeRoutedPEXInputPreparing.prepare(context:requiredCornerIDs:isCancelled:) returns
 a non-Codable PreparedNativeRoutedPEXInput containing the projected Native input,
-compiled original source model, exact full source references and extraction limits.
+compiled original coupling source model, exact full source references and
+extraction limits, plus the selected-corner `PEXRoutedGroundCapacitanceModel` and
+the explicit maximum cell span. The Native composition owner consumes those values
+through its new required contract and records algorithm/source/model identity.
 DefaultNativeRoutedPEXInputPreparer uses only the owned standard readers and rule
 compiler. The result is preparation evidence; Native must still admit and calculate
 the geometry. Configuration validation and projection share one call-local host
@@ -125,6 +139,33 @@ owned structural decoder plus complete source join before calculation. They cann
 decode its bytes as mask configuration or call TechnologyIR.electricalModel(for:)
 for that branch. Missing evidence or required standard output fails publication.
 
+### Exact corner LEF ground calibration
+
+Each requested corner uses its own captured `technologyLEF` full reference and
+selection. The existing `LEFLibraryReader` supplies `unitDeclarations`, routing-layer
+`capacitance`, `edgeCapacitance` and optional `thickness`; no new parser, coefficient
+fit, nominal fallback or R/C calculation is introduced. Require explicit
+`CAPACITANCE PICOFARADS 1`, exactly one routing layer for each of the six selected
+names in source selection order, positive finite area and edge values, and absent
+or positive finite original thickness. Missing or unsupported facts fail before
+Native execution. The model selection technology ID equals the decoded full source
+ID and its `cornerID` equals the requested corner. Route-geometry LEF and cell LEF
+are not substituted as corner RC authority.
+
+Preserve raw area/edge values and thickness without arithmetic. Unit and layer
+source ranges are the exact existing whole-file decoded source range within the
+selected technology artifact. This range is provenance of decoded bytes, not an
+invented field position. Original bytes retain unprojected HEIGHT and other raw
+facts; absent height is never assigned zero, and this explicit 2D model does not
+claim process applicability from height. Native owns units conversion, conductor
+area/perimeter, accumulation, ground-C attachment and all numerical admission.
+
+The ground source projection shares the call-local host preparation budget with
+geometry and source joining. Charge each source/layer visit, copied name and retained
+record before scans/growth; charge the six model layers and range entries before
+append. The immutable DTO retains exact source selection and COW source ranges.
+No global cache, unchecked concurrency, unsafe view or separate budget reset is added.
+
 ## Runtime Flows
 
 Runtime captures existing input roles first. Routed admission selects the explicit
@@ -167,7 +208,11 @@ Focused tests must execute actual DEF/LEF/rules through public API and CLI, sour
 identity/corner/terminal refusals, missing/modified captured bytes, unsupported
 geometry, resource/cancellation failure and captured-only reload/retry. Existing
 mask-native regression protects compatibility. Numerical context/coupling/via
-tests belong to Native; exact source-table tests belong to Parsers. Integrated
+tests belong to Native; exact source-table tests belong to Parsers. Host tests independently
+compare all three original corner LEFs to projected area/edge/thickness/unit facts,
+reject missing/unit/foreign/ambiguous layer/model inputs, and preserve budget and
+cancellation failures. Synthetic source fixtures explicitly declare their own ground
+coefficients and operational span; they do not modify original Sky130 sources. Integrated
 same-candidate proof plus requested STA and all RC corners remain task-level
 completion evidence. Direct DEF/LEF and Parsers product dependencies require a
 coherent manifest change after the lower interface is fixed.
@@ -198,4 +243,5 @@ limits. These bound the decoder's exact logical reservations/allocation volume,
 not opaque LEF allocations, the whole host managed heap or RSS. Three lower storage
 reservations are the decoder's published operation contract. Other unused kernel
 resources are disabled at one, without guessed allocation-to-record conversions.
-Old schema 1 configuration is refused rather than receiving invented byte caps.
+Old schema 1 configuration is refused rather than receiving invented byte caps;
+old schema 2 is additionally refused instead of inventing a new-law algorithm or mesh span.

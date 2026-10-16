@@ -5,18 +5,25 @@ import PEXParsers
 
 /// Explicit source declarations. Decoding this value does not admit geometry or qualify its RC law.
 public struct NativeRoutedPEXConfiguration: Sendable, Codable, Hashable {
-    public static let currentVersion = 2
+    public enum Algorithm: String, Sendable, Codable, Hashable {
+        case unionSheetAreaBoundaryV1 = "native-union-sheet-area-boundary-v1"
+    }
+    public static let currentVersion = 3
     public let version: Int
+    public let algorithm: Algorithm
     public let sources: PEXRoutedInputSources
+    public let maximumCellSpanDatabaseUnits: Int32
     public let extractionLimits: NativeRoutedPEXLimits
     public let compilationLimits: PEXOpenRCXCompilationLimits
     public let preparationLimits: NativeRoutedPEXPreparationLimits
 
-    public init(version: Int = Self.currentVersion, sources: PEXRoutedInputSources,
+    public init(version: Int = Self.currentVersion, algorithm: Algorithm,
+                sources: PEXRoutedInputSources, maximumCellSpanDatabaseUnits: Int32,
                 extractionLimits: NativeRoutedPEXLimits,
                 compilationLimits: PEXOpenRCXCompilationLimits,
                 preparationLimits: NativeRoutedPEXPreparationLimits) {
-        self.version = version; self.sources = sources
+        self.version = version; self.algorithm = algorithm; self.sources = sources
+        self.maximumCellSpanDatabaseUnits = maximumCellSpanDatabaseUnits
         self.extractionLimits = extractionLimits; self.compilationLimits = compilationLimits
         self.preparationLimits = preparationLimits
     }
@@ -32,7 +39,10 @@ public struct NativeRoutedPEXConfiguration: Sendable, Codable, Hashable {
     func validate(requiredCornerIDs: [PEXCornerID], processName: String,
                   authorityReferences: [ArtifactReference], budget: inout NativeRoutedPEXPreparationBudget,
                   isCancelled: () -> Bool) throws(NativeRoutedPEXPreparationError) {
-        guard version == Self.currentVersion else { throw .invalidConfiguration("Unsupported routed configuration version") }
+        guard version == Self.currentVersion, algorithm == .unionSheetAreaBoundaryV1,
+              maximumCellSpanDatabaseUnits > 0 else {
+            throw .invalidConfiguration("Routed schema 3 requires an explicit union/sheet/ground law and positive mesh span")
+        }
         let limits = preparationLimits
         guard limits.maximumSourceBytes > 0, limits.maximumTotalSourceBytes > 0, limits.maximumRecords > 0, limits.maximumStringBytes > 0, limits.maximumWorkVisits > 0,
               limits.maximumNetlistManagedStorageBytes > 0, limits.maximumNetlistAllocationBytes > 0,

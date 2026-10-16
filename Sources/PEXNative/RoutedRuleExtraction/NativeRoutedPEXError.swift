@@ -13,4 +13,8 @@ public enum NativeRoutedPEXError: Error, Sendable, Equatable {
     case limitExceeded(Resource)
     case cancelled
     case unrepresentableArithmetic
+    case unsupportedNumericalLaw(reason: String)
+    case conductor(NativeConductorError)
+    case sheetResistance(NativeSheetResistanceError)
+    case groundCapacitance(NativeGroundCapacitanceError)
 }

@@ -64,7 +64,9 @@ let package = Package(
             .product(name: "CircuiteFoundationFoundation", package: "CircuiteFoundation"),
             .product(name: "LayoutCore", package: "semiconductor-layout"),
             .product(name: "LayoutVerify", package: "semiconductor-layout"),
-        ], exclude: ["DESIGN.md", "SheetExtraction/DESIGN.md", "ElectrodeConstruction/DESIGN.md", "CanonicalProjection/DESIGN.md", "InputPreparation/DESIGN.md", "CodeImage/DESIGN.md", "RoutedRuleExtraction/DESIGN.md"]),
+            .product(name: "MaskGeometry", package: "swift-mask-data"),
+            .product(name: "LayoutIR", package: "swift-mask-data"),
+        ], exclude: ["DESIGN.md", "SheetExtraction/DESIGN.md", "ElectrodeConstruction/DESIGN.md", "CanonicalProjection/DESIGN.md", "InputPreparation/DESIGN.md", "CodeImage/DESIGN.md", "RoutedRuleExtraction/DESIGN.md", "ConductorUnion/DESIGN.md", "RectilinearSheetNetwork/DESIGN.md", "GroundCapacitance/DESIGN.md"]),
         .target(name: "PEXPersistence", dependencies: ["PEXCore"], exclude: ["DESIGN.md", "NativeInputCapture/DESIGN.md"]),
         .target(name: "PEXRuntime", dependencies: [
             "PEXCore", "PEXAdapters", "PEXParsers", "PEXPersistence",

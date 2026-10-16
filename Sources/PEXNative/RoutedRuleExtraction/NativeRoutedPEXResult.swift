@@ -27,4 +27,14 @@ public struct NativeRoutedPEXResult: Sendable, Codable {
     public let queryReceipts: [QueryReceipt]
     public let viaLandingReceipts: [ViaLandingReceipt]
     public let workVisitsConsumed: Int
+    public let unionSheetEvidence: NativeUnionSheetPEXEvidence?
+
+    init(ir: ParasiticIR, selection: PEXOpenRCXSourceModel.Selection,
+         sourceFacts: [NativeRoutedPEXInput.SourceFact], queryReceipts: [QueryReceipt],
+         viaLandingReceipts: [ViaLandingReceipt], workVisitsConsumed: Int,
+         unionSheetEvidence: NativeUnionSheetPEXEvidence? = nil) {
+        self.ir = ir; self.selection = selection; self.sourceFacts = sourceFacts
+        self.queryReceipts = queryReceipts; self.viaLandingReceipts = viaLandingReceipts
+        self.workVisitsConsumed = workVisitsConsumed; self.unionSheetEvidence = unionSheetEvidence
+    }
 }

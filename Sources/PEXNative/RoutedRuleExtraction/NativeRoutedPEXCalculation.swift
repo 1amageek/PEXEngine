@@ -1,6 +1,7 @@
 import PEXCore
 
 struct NativeRoutedPEXCalculation {
+    enum Purpose { case legacy, canonicalUnionCoupling }
     typealias Geometry = NativeRoutedPEXGeometry
     typealias Input = NativeRoutedPEXInput
     typealias Events = NativeRoutedPEXEvents
@@ -9,6 +10,8 @@ struct NativeRoutedPEXCalculation {
         let b: Int?
         let span: Geometry.Interval
         let farads: Double
+        let reference: Int?
+        let queryReceiptIndex: Int
     }
     struct DiagonalKey: Hashable { let level: Int; let track: Int64 }
     let geometry: Geometry
@@ -22,6 +25,7 @@ struct NativeRoutedPEXCalculation {
     var diagonalGroup = -1
     var diagonalTargets: [DiagonalKey: [Int]] = [:]
     var diagonalCursors: [DiagonalKey: Int] = [:]
+    let purpose: Purpose
 
     init(input: Input, model: PEXOpenRCXSourceModel, limits: NativeRoutedPEXLimits,
          isCancelled: () -> Bool) throws(NativeRoutedPEXError) {
@@ -38,7 +42,26 @@ struct NativeRoutedPEXCalculation {
         do { rules = try .init(model: model, databaseUnitsPerMicron: input.databaseUnitsPerMicron,
             maximumSourceRecords: limits.maximumSourceRecords, isCancelled: isCancelled) }
         catch { throw .sourceModel(error) }
-        self.geometry = geometry; self.search = search; self.rules = rules; self.budget = budget
+        self.geometry = geometry; self.search = search; self.rules = rules; self.budget = budget; purpose = .legacy
+    }
+
+    init(geometry: Geometry, model: PEXOpenRCXSourceModel, budget: inout NativeRoutedPEXWorkBudget,
+         isCancelled: () -> Bool) throws(NativeRoutedPEXError) {
+        var work = budget
+        defer { budget = work }
+        try work.charge(.sourceRecords, model.families.count); try work.visit(model.families.count, isCancelled)
+        try work.charge(.sourceRecords, model.tables.count); try work.visit(model.tables.count, isCancelled)
+        for table in model.tables {
+            try work.charge(.sourceRecords, table.capacitanceSamples.count); try work.visit(table.capacitanceSamples.count, isCancelled)
+            try work.charge(.sourceRecords, table.resistanceSamples.count); try work.visit(table.resistanceSamples.count, isCancelled)
+        }
+        let search = try Events(geometry: geometry, budget: &work, isCancelled: isCancelled)
+        let rules: PinnedOpenRCXRuleEvaluator
+        do { rules = try .init(model: model, databaseUnitsPerMicron: geometry.input.databaseUnitsPerMicron,
+            maximumSourceRecords: work.limits.maximumSourceRecords, isCancelled: isCancelled) }
+        catch { throw .sourceModel(error) }
+        self.geometry = geometry; self.search = search; self.rules = rules; self.budget = work
+        purpose = .canonicalUnionCoupling
     }
 
     mutating func sample(_ context: PEXOpenRCXSourceModel.Context, width: Int64, distance: Int64?,
@@ -75,9 +98,10 @@ struct NativeRoutedPEXCalculation {
                          _ isCancelled: () -> Bool) throws(NativeRoutedPEXError) {
         try budget.visit(1, isCancelled)
         guard value.isFinite, value >= 0 else { throw .unrepresentableArithmetic }
+        if purpose == .canonicalUnionCoupling { return }
         if value == 0 || geometry.roles[geometry.wires[owner].netName] == .reference { return }
         try budget.charge(.coordinateValues, 2)
-        caps.append(.init(a: owner, b: nil, span: span, farads: value))
+        caps.append(.init(a: owner, b: nil, span: span, farads: value, reference: nil, queryReceiptIndex: queryReceipts.count - 1))
     }
 
     mutating func coupling(_ a: Int, _ b: Int, _ span: Geometry.Interval, _ value: Double,
@@ -86,11 +110,19 @@ struct NativeRoutedPEXCalculation {
         guard value.isFinite, value >= 0 else { throw .unrepresentableArithmetic }
         if value == 0 { return }
         let ar = geometry.roles[geometry.wires[a].netName], br = geometry.roles[geometry.wires[b].netName]
-        if ar == .reference { try ground(b, span, value, isCancelled); return }
-        if br == .reference { try ground(a, span, value, isCancelled); return }
+        if ar == .reference || br == .reference {
+            if ar == .reference && br == .reference { return }
+            let signal = ar == .reference ? b : a
+            if purpose == .canonicalUnionCoupling {
+                try budget.charge(.coordinateValues, 2)
+                caps.append(.init(a: signal, b: nil, span: span, farads: value,
+                                  reference: ar == .reference ? a : b, queryReceiptIndex: queryReceipts.count - 1))
+            } else { try ground(signal, span, value, isCancelled) }
+            return
+        }
         if geometry.wires[a].netName == geometry.wires[b].netName { return }
         try budget.charge(.coordinateValues, 4)
-        caps.append(.init(a: a, b: b, span: span, farads: value))
+        caps.append(.init(a: a, b: b, span: span, farads: value, reference: nil, queryReceiptIndex: queryReceipts.count - 1))
     }
 
     mutating func apply(_ event: Events.Event, context: PEXOpenRCXSourceModel.Context,

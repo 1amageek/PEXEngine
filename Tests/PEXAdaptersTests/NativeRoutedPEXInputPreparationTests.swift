@@ -25,6 +25,11 @@ struct NativeRoutedPEXInputPreparationTests {
         let node = try #require(prepared.input.nodes.first { $0.ref == pin.ref })
         #expect(node.x == 2300 && node.y == 2400)
         #expect(prepared.model.selection.rulesArtifactID == f.rules.id)
+        #expect(prepared.maximumCellSpanDatabaseUnits == f.configuration.maximumCellSpanDatabaseUnits)
+        #expect(prepared.groundCapacitanceModel.selection == f.corner.selection)
+        #expect(prepared.groundCapacitanceModel.cornerID == "nominal")
+        #expect(prepared.groundCapacitanceModel.layers.allSatisfy { $0.areaPicofaradsPerSquareMicron == 0.0001 })
+
         #expect(Set(prepared.sourceReferences) == Set([f.def, f.netlist, f.routeTech, f.fullTech, f.cell, f.rules]))
     }
 

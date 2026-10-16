@@ -12,6 +12,19 @@ struct NativeRoutedPEXWorkBudget {
         self.limits = limits
     }
     var remainingWork: Int { limits.maximumWorkVisits - workVisitsConsumed }
+    func remaining(_ resource: NativeRoutedPEXError.Resource) -> Int {
+        switch resource {
+        case .inputRecords: limits.maximumInputRecords - records
+        case .stringBytes: limits.maximumStringBytes - strings
+        case .sourceRecords: limits.maximumSourceRecords - sourceRecords
+        case .workVisits: remainingWork
+        case .trackEntries: limits.maximumTrackEntries - tracks
+        case .coordinateValues: limits.maximumCoordinateValues - coordinates
+        case .graphNodes: limits.maximumGraphNodes - nodes
+        case .graphElements: limits.maximumGraphElements - elements
+        case .queryReceipts: limits.maximumQueryReceipts - receipts
+        }
+    }
     mutating func visit(_ count: Int = 1, _ isCancelled: () -> Bool) throws(NativeRoutedPEXError) {
         if isCancelled() { throw .cancelled }
         guard count >= 0, count <= remainingWork else { throw .limitExceeded(.workVisits) }

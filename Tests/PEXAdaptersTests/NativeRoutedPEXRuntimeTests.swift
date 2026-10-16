@@ -34,11 +34,20 @@ struct NativeRoutedPEXRuntimeTests {
             #expect(rawResult.selection == source.model.selection)
             #expect(source.sourceJoin.sourceNetlistArtifactID == f.netlist.id && source.sourceJoin.instanceCount == 1)
             #expect(source.requestedCornerIDs == ["nominal", "min", "max"])
-            #expect(source.executionIdentity.producer.version == "3.1.0")
-            let expectedEnvironment = try ContentDigest(algorithm: .sha256,
-                hexadecimalValue: SHA256.hash(data: Data("routedOpenRCXV1:pinned-openrcx-v1-lef-res-overcell-false".utf8))
-                    .map { String(format: "%02x", $0) }.joined())
-            #expect(source.executionIdentity.environment.environmentDigest == expectedEnvironment)
+            #expect(source.executionIdentity.producer.version == "4.0.0")
+            #expect(source.version == 2 && source.algorithm == .unionSheetAreaBoundaryV1)
+            #expect(source.maximumCellSpanDatabaseUnits == f.configuration.maximumCellSpanDatabaseUnits)
+            #expect(source.groundCapacitanceModel.cornerID == corner.cornerID)
+            #expect(source.groundCapacitanceModel.selection == source.model.selection)
+            let captured = try PEXArtifactStore(workspace: .init(baseURL: f.root, runID: result.runID)).loadRequest()
+            let context = try replayContext(captured, corner: corner.cornerID, raw: f.root.appending(path: "replay-" + corner.cornerID.value))
+            let prepared = try DefaultNativeRoutedPEXInputPreparer().prepare(context: context,
+                requiredCornerIDs: captured.corners.map(\.id), isCancelled: { false })
+            #expect(source.executionIdentity.environment.environmentDigest == (try NativePEXAdapter.routedEnvironmentDigest(prepared)))
+            let currentImage = try NativePEXCodeImage.measure()
+            let expectedIdentity = try NativePEXAdapter().executionIdentity(image: currentImage, kind: .routedOpenRCXV1, prepared: prepared)
+            try source.requireBinding(to: prepared, context: context, policy: NativePEXBackendPolicy(adapter: NativePEXAdapter()),
+                image: currentImage, identity: expectedIdentity)
             let record = try #require(resolver.records(kind: .spefRoundTrip, cornerID: corner.cornerID, availability: .available).first)
             let url = try resolver.validatedURL(for: record)
             let text = try String(contentsOf: url, encoding: .utf8)
@@ -166,6 +175,122 @@ struct NativeRoutedPEXRuntimeTests {
         #expect(try store.loadRequest().sourceNetlistFormat == .verilog)
         #expect(try store.loadResult().status == .success)
         #expect(resolver.records(kind: .spefRoundTrip, availability: .available).count == 3)
+    }
+
+    private final class Calls: Sendable { let count = Mutex(0) }
+    private struct NewOverloadOnly: NativeRoutedPEXCalculating {
+        let calls: Calls
+        func calculate(input: NativeRoutedPEXInput, model: PEXOpenRCXSourceModel,
+                       cornerID: PEXCornerID, limits: NativeRoutedPEXLimits,
+                       isCancelled: () -> Bool) throws(NativeRoutedPEXError) -> NativeRoutedPEXResult {
+            throw .unsupportedNumericalLaw(reason: "Legacy overload must never be selected")
+        }
+        func calculate(input: NativeRoutedPEXInput, model: PEXOpenRCXSourceModel,
+                       groundCapacitanceModel: PEXRoutedGroundCapacitanceModel,
+                       maximumCellSpanDatabaseUnits: Int32, cornerID: PEXCornerID,
+                       limits: NativeRoutedPEXLimits, isCancelled: @Sendable () -> Bool)
+            throws(NativeRoutedPEXError) -> NativeRoutedPEXResult {
+            calls.count.withLock { $0 += 1 }
+            guard groundCapacitanceModel.cornerID == cornerID, maximumCellSpanDatabaseUnits == 1000 else {
+                throw .unsupportedNumericalLaw(reason: "Prepared ground corner/span was not forwarded")
+            }
+            return try UnionSheetRoutedPEXCalculator().calculate(input: input, model: model,
+                groundCapacitanceModel: groundCapacitanceModel, maximumCellSpanDatabaseUnits: maximumCellSpanDatabaseUnits,
+                cornerID: cornerID, limits: limits, isCancelled: isCancelled)
+        }
+    }
+    @Test func protocolInjectionCallsOnlyNewRequirementAndBindsFreshEvidence() async throws {
+        let f = try RoutedPreparationFixture()
+        defer { cleanup(f) }
+        let calls = Calls()
+        let adapter = try NativePEXAdapter(routedCalculator: NewOverloadOnly(calls: calls))
+        let context = try f.context()
+        try await adapter.prepare(context)
+        let result = try await adapter.execute(context)
+        #expect(calls.count.withLock { $0 } == 1)
+        let bytes = try Data(contentsOf: context.rawOutputDirectory.appending(path: NativeRoutedPEXExecutionEvidence.sourceFileName))
+        let observed = try JSONDecoder().decode(NativeRoutedPEXExecutionEvidence.self, from: bytes)
+        let prepared = try DefaultNativeRoutedPEXInputPreparer().prepare(context: context,
+            requiredCornerIDs: context.requestedCornerIDs, isCancelled: { false })
+        let image = try NativePEXCodeImage.measure()
+        let identity = result.executionIdentity
+        try observed.requireBinding(to: prepared, context: context, policy: NativePEXBackendPolicy(adapter: adapter),
+            image: image, identity: identity)
+        #expect(observed.model == prepared.model && observed.groundCapacitanceModel == prepared.groundCapacitanceModel)
+        let original = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        for mutation in ["legacy", "missing-law", "zero-span", "span", "corner", "ground", "source-reference", "fact", "identity"] {
+            var changed = original
+            switch mutation {
+            case "legacy": changed["version"] = 1
+            case "missing-law": changed.removeValue(forKey: "algorithm")
+            case "zero-span": changed["maximumCellSpanDatabaseUnits"] = 0
+            case "span": changed["maximumCellSpanDatabaseUnits"] = 2000
+            case "corner": changed["cornerID"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(PEXCornerID("foreign")))
+            case "ground":
+                var ground = try #require(changed["groundCapacitanceModel"] as? [String: Any])
+                var layers = try #require(ground["layers"] as? [[String: Any]])
+                layers[0]["areaPicofaradsPerSquareMicron"] = 123.0; ground["layers"] = layers
+                changed["groundCapacitanceModel"] = ground
+            case "source-reference": changed["sourceReferences"] = []
+            case "fact":
+                changed["inputDigest"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(
+                    ContentDigest(algorithm: .sha256, hexadecimalValue: String(repeating: "ab", count: 32))))
+            default:
+                var runtime = try #require(changed["executionIdentity"] as? [String: Any])
+                var producer = try #require(runtime["producer"] as? [String: Any])
+                producer["version"] = "3.1.0"; runtime["producer"] = producer; changed["executionIdentity"] = runtime
+            }
+            let data = try JSONSerialization.data(withJSONObject: changed)
+            do {
+                let decoded = try JSONDecoder().decode(NativeRoutedPEXExecutionEvidence.self, from: data)
+                try decoded.requireBinding(to: prepared, context: context, policy: NativePEXBackendPolicy(adapter: adapter),
+                    image: image, identity: identity)
+                Issue.record("Altered routed evidence was accepted: \(mutation)")
+            } catch { /* Altered transport cannot acquire checked source/runtime binding. */ }
+        }
+        var object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: f.configURL)) as? [String: Any])
+        object["version"] = 2
+        try JSONSerialization.data(withJSONObject: object).write(to: f.configURL)
+        #expect(throws: NativeRoutedPEXPreparationError.self) {
+            _ = try DefaultNativeRoutedPEXInputPreparer().prepare(context: context,
+                requiredCornerIDs: context.requestedCornerIDs, isCancelled: { false })
+        }
+    }
+
+    private struct LegacyOnly: NativeRoutedPEXCalculating {
+        let calls: Calls
+        func calculate(input: NativeRoutedPEXInput, model: PEXOpenRCXSourceModel,
+                       cornerID: PEXCornerID, limits: NativeRoutedPEXLimits,
+                       isCancelled: () -> Bool) throws(NativeRoutedPEXError) -> NativeRoutedPEXResult {
+            calls.count.withLock { $0 += 1 }
+            throw .unsupportedNumericalLaw(reason: "Legacy overload was invoked")
+        }
+    }
+    @Test func legacyOnlyConformerRefusesNewLawWithoutFallbackOrCanonicalSuccess() async throws {
+        let f = try RoutedPreparationFixture()
+        defer { cleanup(f) }
+        let calls = Calls(), adapter = try NativePEXAdapter(routedCalculator: LegacyOnly(calls: calls))
+        let context = try f.context()
+        try await adapter.prepare(context)
+        do {
+            _ = try await adapter.execute(context)
+            Issue.record("A legacy-only calculator acquired union-sheet success")
+        } catch let failure as PEXAdapterExecutionFailure {
+            guard let cause = failure.underlyingError as? NativeRoutedPEXError,
+                  case .unsupportedNumericalLaw = cause else { Issue.record("Original unsupported cause was lost"); return }
+            #expect(failure.generatedArtifacts.allSatisfy { $0.url.lastPathComponent != NativeRoutedPEXExecutionEvidence.resultFileName })
+        }
+        #expect(calls.count.withLock { $0 } == 0)
+        #expect(!FileManager.default.fileExists(atPath: context.rawOutputDirectory.appending(path: NativeRoutedPEXExecutionEvidence.resultFileName).path))
+    }
+
+    private func replayContext(_ request: PEXRunRequest, corner: PEXCornerID, raw: URL) throws -> PEXExecutionContext {
+        guard case .inline(let technology) = request.technology else { throw PEXError.invalidInput("Inline captured technology is required") }
+        guard let selected = request.corners.first(where: { $0.id == corner }) else { throw PEXError.invalidInput("Captured request lacks the replay corner") }
+        return .init(runID: .init(), corner: selected, requestedCornerIDs: request.corners.map(\.id), layoutURL: request.layoutURL, layoutFormat: request.layoutFormat,
+            sourceNetlistURL: request.sourceNetlistURL, sourceNetlistFormat: request.sourceNetlistFormat, topCell: request.topCell,
+            technology: technology, nativeInput: request.nativeInput, executionInputArtifacts: request.executionInputArtifacts,
+            options: request.options, workingDirectory: raw, rawOutputDirectory: raw)
     }
 
     private func evidence<Value: Decodable>(_ type: Value.Type, file: String, corner: PEXCornerID,

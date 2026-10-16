@@ -135,7 +135,7 @@ extension NativeRoutedPEXCalculation {
                     span: event.span, effectiveLength: effective, isCancelled: isCancelled)
             }
         }
-        try landingCapacitance(isCancelled)
+        if purpose == .legacy { try landingCapacitance(isCancelled) }
     }
 
     mutating func prepareDiagonal(_ event: Events.Event, layer: Input.Layer,

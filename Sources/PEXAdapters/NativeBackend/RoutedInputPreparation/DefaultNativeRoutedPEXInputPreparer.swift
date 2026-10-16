@@ -112,8 +112,11 @@ public struct DefaultNativeRoutedPEXInputPreparer: NativeRoutedPEXInputPreparing
             budget: &geometry.budget, isCancelled: isCancelled)
         let sourceJoin = try geometry.joinSource(structural, sourceReference: config.sources.expectedSourceNetlist,
             isCancelled: isCancelled)
+        let ground = try NativeRoutedPEXGroundSourceProjection.project(technology: technology,
+            selection: selected.selection, cornerID: context.corner.id, budget: &geometry.budget, isCancelled: isCancelled)
         let input = try geometry.project(sourceArtifacts: sourceReferences.map(\.id), isCancelled: isCancelled)
-        return .init(input: input, model: model, limits: config.extractionLimits, sourceReferences: sourceReferences, sourceJoin: sourceJoin)
+        return .init(input: input, model: model, groundCapacitanceModel: ground,
+            maximumCellSpanDatabaseUnits: config.maximumCellSpanDatabaseUnits, limits: config.extractionLimits, sourceReferences: sourceReferences, sourceJoin: sourceJoin)
     }
 
     // Both production read sites use this boundary so reader failures retain one mapping.

@@ -101,9 +101,9 @@ struct RoutedPreparationFixture {
             }
         }
         additionalCalibrations = additional
-        configuration = .init(sources: .init(expectedDEF: def, expectedSourceNetlist: netlist, routedTechnologyLEF: routeTech,
+        configuration = .init(algorithm: .unionSheetAreaBoundaryV1, sources: .init(expectedDEF: def, expectedSourceNetlist: netlist, routedTechnologyLEF: routeTech,
             standardCellLEFs: [cell], corners: corners),
-            extractionLimits: .init(maximumInputRecords: 100000, maximumStringBytes: 1000000, maximumSourceRecords: 100000,
+            maximumCellSpanDatabaseUnits: 1000, extractionLimits: .init(maximumInputRecords: 100000, maximumStringBytes: 1000000, maximumSourceRecords: 100000,
                 maximumWorkVisits: 10000000, maximumTrackEntries: 100000, maximumCoordinateValues: 100000,
                 maximumGraphNodes: 100000, maximumGraphElements: 100000, maximumQueryReceipts: 100000),
             compilationLimits: .init(maximumSourceBytes: 16000000, maximumLineBytes: 10000, maximumLines: 1000000,
@@ -150,7 +150,7 @@ struct RoutedPreparationFixture {
     }
     static func technology(full: Bool, resistance: String = "12.8", width: String = "0.2") -> String {
         let names = full ? ["li1", "met1", "met2", "met3", "met4", "met5"] : ["li1", "met1"]
-        var source = "VERSION 5.8 ;\nUNITS\n DATABASE MICRONS 1000 ;\nEND UNITS\n"
+        var source = "VERSION 5.8 ;\nUNITS\n DATABASE MICRONS 1000 ;\n CAPACITANCE PICOFARADS 1 ;\nEND UNITS\n"
         for (index, name) in names.enumerated() {
             source += """
             LAYER \(name)
@@ -159,6 +159,9 @@ struct RoutedPreparationFixture {
               PITCH \(index == 0 ? "0.46 0.34" : "0.34") ;
               WIDTH \(name == "li1" ? width : "0.2") ;
               RESISTANCE RPERSQ \(name == "li1" ? resistance : "0.125") ;
+              CAPACITANCE CPERSQDIST 0.0001 ;
+              EDGECAPACITANCE 0.0002 ;
+              THICKNESS 0.3 ;
             END \(name)
 
             """

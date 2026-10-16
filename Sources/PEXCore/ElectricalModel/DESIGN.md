@@ -19,6 +19,7 @@ independent correlation and trust admission remain runtime/ToolQualification con
 |---|---|---|---|---|
 | [PEXCore](../DESIGN.md) | parent | TechnologyIR, PEXCorner | Exact model selection | Legacy temperature is Celsius; convert explicitly to kelvin |
 | [PEXEngine](../../../DESIGN.md) | used by | Captured inputs and request hash | Decode and retain model inputs | A model is not a successful extraction |
+| [GroundCapacitance](../../PEXNative/GroundCapacitance/DESIGN.md) | used by | PEXRoutedGroundCapacitanceModel | Separate exact-source LEF coefficient DTO | Its area/boundary model is distinct from analyticalRectilinearV1 and the combined OpenRCX fringe column |
 
 ## Architecture
 

@@ -49,9 +49,9 @@ struct NativeRoutedPEXConfigurationTests {
         let conflicting = try ArtifactReference(digest: f.def.id.digest, byteCount: f.def.id.byteCount,
             descriptor: .init(role: .input, kind: ArtifactKind(rawValue: "different-source-role"), format: .raw))
         let original = f.configuration([f.corner("nominal", .nominal)])
-        let invalid = NativeRoutedPEXConfiguration(sources: .init(expectedDEF: f.def, expectedSourceNetlist: conflicting,
+        let invalid = NativeRoutedPEXConfiguration(algorithm: .unionSheetAreaBoundaryV1, sources: .init(expectedDEF: f.def, expectedSourceNetlist: conflicting,
             routedTechnologyLEF: f.technology, standardCellLEFs: [f.library], corners: original.sources.corners),
-            extractionLimits: original.extractionLimits, compilationLimits: original.compilationLimits,
+            maximumCellSpanDatabaseUnits: original.maximumCellSpanDatabaseUnits, extractionLimits: original.extractionLimits, compilationLimits: original.compilationLimits,
             preparationLimits: original.preparationLimits)
         #expect(throws: NativeRoutedPEXPreparationError.self) {
             try invalid.validate(requiredCornerIDs: ["nominal"], processName: "source-process")
@@ -61,12 +61,25 @@ struct NativeRoutedPEXConfigurationTests {
     @Test func limitsAndVersionAreAdmissionRequirements() throws {
         let f = try Fixture()
         let config = f.configuration([f.corner("nominal", .nominal)])
-        let old = NativeRoutedPEXConfiguration(version: 1, sources: config.sources, extractionLimits: config.extractionLimits,
+        let old = NativeRoutedPEXConfiguration(version: 2, algorithm: .unionSheetAreaBoundaryV1, sources: config.sources, maximumCellSpanDatabaseUnits: config.maximumCellSpanDatabaseUnits, extractionLimits: config.extractionLimits,
             compilationLimits: config.compilationLimits, preparationLimits: config.preparationLimits)
         #expect(throws: NativeRoutedPEXPreparationError.self) {
             try old.validate(requiredCornerIDs: ["nominal"], processName: "source-process")
         }
-        var legacyJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(config)) as? [String: Any])
+        let zeroSpan = NativeRoutedPEXConfiguration(algorithm: .unionSheetAreaBoundaryV1, sources: config.sources,
+            maximumCellSpanDatabaseUnits: 0, extractionLimits: config.extractionLimits,
+            compilationLimits: config.compilationLimits, preparationLimits: config.preparationLimits)
+        #expect(throws: NativeRoutedPEXPreparationError.self) {
+            try zeroSpan.validate(requiredCornerIDs: ["nominal"], processName: "source-process")
+        }
+        let encoded = try JSONEncoder().encode(config)
+        for missing in ["algorithm", "maximumCellSpanDatabaseUnits"] {
+            var incomplete = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+            incomplete.removeValue(forKey: missing)
+            let bytes = try JSONSerialization.data(withJSONObject: incomplete)
+            #expect(throws: DecodingError.self) { _ = try JSONDecoder().decode(NativeRoutedPEXConfiguration.self, from: bytes) }
+        }
+        var legacyJSON = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         var missingCaps = try #require(legacyJSON["preparationLimits"] as? [String: Any])
         missingCaps.removeValue(forKey: "maximumNetlistManagedStorageBytes")
         missingCaps.removeValue(forKey: "maximumNetlistAllocationBytes")
@@ -74,7 +87,7 @@ struct NativeRoutedPEXConfigurationTests {
         #expect(throws: DecodingError.self) {
             _ = try JSONDecoder().decode(NativeRoutedPEXConfiguration.self, from: JSONSerialization.data(withJSONObject: legacyJSON))
         }
-        let bounded = NativeRoutedPEXConfiguration(sources: config.sources, extractionLimits: config.extractionLimits,
+        let bounded = NativeRoutedPEXConfiguration(algorithm: .unionSheetAreaBoundaryV1, sources: config.sources, maximumCellSpanDatabaseUnits: config.maximumCellSpanDatabaseUnits, extractionLimits: config.extractionLimits,
             compilationLimits: config.compilationLimits,
             preparationLimits: .init(maximumSourceBytes: 10000, maximumTotalSourceBytes: 100000, maximumRecords: 100, maximumStringBytes: 1000, maximumWorkVisits: 1, maximumNetlistManagedStorageBytes: 64000000, maximumNetlistAllocationBytes: 128000000))
         #expect(throws: NativeRoutedPEXPreparationError.limitExceeded("workVisits")) {
@@ -102,8 +115,8 @@ struct NativeRoutedPEXConfigurationTests {
                 routingLayerNames: ["li1", "met1", "met2", "met3", "met4", "met5"]), rules: rules, technologyLEF: technology)
         }
         func configuration(_ corners: [PEXRoutedCornerSource]) -> NativeRoutedPEXConfiguration {
-            .init(sources: .init(expectedDEF: def, expectedSourceNetlist: netlist, routedTechnologyLEF: technology, standardCellLEFs: [library], corners: corners),
-                extractionLimits: .init(maximumInputRecords: 1000, maximumStringBytes: 10000, maximumSourceRecords: 1000,
+            .init(algorithm: .unionSheetAreaBoundaryV1, sources: .init(expectedDEF: def, expectedSourceNetlist: netlist, routedTechnologyLEF: technology, standardCellLEFs: [library], corners: corners),
+                maximumCellSpanDatabaseUnits: 1000, extractionLimits: .init(maximumInputRecords: 1000, maximumStringBytes: 10000, maximumSourceRecords: 1000,
                     maximumWorkVisits: 10000, maximumTrackEntries: 1000, maximumCoordinateValues: 1000,
                     maximumGraphNodes: 1000, maximumGraphElements: 1000, maximumQueryReceipts: 1000),
                 compilationLimits: .init(maximumSourceBytes: 10000, maximumLineBytes: 1000, maximumLines: 1000,

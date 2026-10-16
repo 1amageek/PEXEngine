@@ -19,7 +19,7 @@ struct NativeRoutedPEXGeometry {
     let sourceFacts: [Input.SourceFact]
 
     init(input: Input, model: PEXOpenRCXSourceModel, budget: inout NativeRoutedPEXWorkBudget,
-         isCancelled: () -> Bool) throws(NativeRoutedPEXError) {
+         isCancelled: () -> Bool, areaContacts: Bool = false) throws(NativeRoutedPEXError) {
         guard input.selection == model.selection, input.databaseUnitsPerMicron > 0,
               input.databaseUnitsPerMicron <= Int64(UInt32.max), Self.valid(input.dieBounds) else {
             throw .invalidInput(reason: .units, sourceIDs: [])
@@ -176,7 +176,8 @@ struct NativeRoutedPEXGeometry {
                     for wire in input.wires {
                         try budget.visit(1, isCancelled)
                         if wire.netName == node.ref.netName && wire.layerName == node.layerName
-                            && Self.positiveArea(wire.rect, contact.rect) && Self.onCenterline(wire, node, nodes) { contacted = true }
+                            && Self.positiveArea(wire.rect, contact.rect)
+                            && (areaContacts || Self.onCenterline(wire, node, nodes)) { contacted = true }
                     }
                     for via in input.vias where via.netName == node.ref.netName {
                         try budget.visit(1, isCancelled)
@@ -206,6 +207,14 @@ struct NativeRoutedPEXGeometry {
         self.input = input; self.profile = model.profile; self.layers = layers; self.levels = levels; self.roles = roles; self.nodes = nodes
         self.terminals = terminals; self.wires = input.wires.sorted { $0.sourceOrdinal < $1.sourceOrdinal }
         self.vias = input.vias.sorted { $0.sourceOrdinal < $1.sourceOrdinal }; self.sourceFacts = facts
+    }
+
+    /// Query-only geometry after the original source input has already been admitted.
+    /// These rectangles carry the checked physical union; they are not new source records.
+    init(admitted: NativeRoutedPEXGeometry, queryWires: [Input.Wire]) {
+        input = admitted.input; profile = admitted.profile; layers = admitted.layers; levels = admitted.levels
+        roles = admitted.roles; nodes = admitted.nodes; terminals = admitted.terminals
+        wires = queryWires; vias = admitted.vias; sourceFacts = admitted.sourceFacts
     }
     static func coordinate(_ x: Int64) -> Bool { x >= Int64(Int32.min) && x <= Int64(Int32.max) }
     static func valid(_ r: Input.Rect) -> Bool {
