@@ -135,6 +135,132 @@ struct NativeUnionSheetRoutedPEXTests {
         #expect(retried.workVisitsConsumed == complete.workVisitsConsumed)
     }
 
+    @Test func actualLandingOcclusionQueriesItsOwnExposedFaceBeforeConsumingTheInterval() throws {
+        let fixture = try RoutedPEXFixture(), input = landingOcclusionInput(fixture)
+        var queries = try exposureQueries(input, fixture)
+        let source = try #require(queries.geometry.wires.firstIndex { $0.netName == NetName("S") })
+        let buried = try #require(queries.geometry.wires.firstIndex {
+            $0.netName == NetName("T") && $0.rect.minX == 8805 && $0.rect.maxX == 17415 && $0.rect.maxY == 3890
+        })
+        let exposed = try #require(queries.geometry.wires.firstIndex {
+            $0.netName == NetName("T") && $0.rect.minX == 17085 && $0.rect.minY == 3890 && $0.rect.maxY == 3905
+        })
+        let span = NativeRoutedPEXGeometry.Interval(low: 17335, high: 17415)
+        let event = NativeRoutedPEXEvents.Event(source: source, target: nil, span: span, gap: nil,
+                                               group: 0, contextBase: 4430)
+        let layer = try #require(queries.geometry.layers["li1"])
+        try queries.prepareDiagonal(event, layer: layer, isCancelled: { false })
+        try queries.diagonal(event, span: span, targetLevel: 4, isCancelled: { false })
+        #expect(queries.queryReceipts.count == 1)
+        let query = try #require(queries.queryReceipts.first)
+        #expect(query.sourceIDs == [queries.geometry.wires[source].sourceID, queries.geometry.wires[exposed].sourceID])
+        #expect(!query.sourceIDs.contains(queries.geometry.wires[buried].sourceID))
+        #expect(query.requestedWidthDatabaseUnits == 170)
+        #expect(query.requestedDistanceDatabaseUnits == 525)
+        #expect(query.effectiveLengthDatabaseUnits == 80)
+        #expect(queries.caps.count == 1 && queries.caps[0].b == exposed && queries.caps[0].span == span)
+        // The complete composition must attach that freshly queried scalar to real landing cells.
+        let result = try calculate(input, fixture, span: 1000)
+        #expect(try #require(result.ir.nets.first { $0.name == NetName("S") }).totalCouplingCapF > 0)
+        assertCapacitanceTotals(result.ir)
+    }
+
+    @Test func partialVisibilityClipsBothPhysicalFacesAndPreservesProjectedOverlap() throws {
+        let fixture = try RoutedPEXFixture()
+        for projected in [false, true] {
+            let input = partialExposureInput(fixture, projected: projected)
+            var queries = try exposureQueries(input, fixture)
+            let source = try #require(queries.geometry.wires.firstIndex {
+                $0.netName == NetName("S") && $0.rect.minY == 500 && $0.rect.maxY == 520
+            })
+            let target = try #require(queries.geometry.wires.firstIndex {
+                $0.netName == NetName("T") && $0.rect.minY == (projected ? 500 : 300)
+            })
+            let span = NativeRoutedPEXGeometry.Interval(low: 200, high: 900)
+            let eligible = try queries.geometry.exposedPairSpans(source: source, target: target,
+                span: span, budget: &queries.budget, isCancelled: { false })
+            let reverse = try queries.geometry.exposedPairSpans(source: target, target: source,
+                span: span, budget: &queries.budget, isCancelled: { false })
+            #expect(eligible == [projected ? span : .init(low: 400, high: 600)])
+            #expect(reverse == eligible)
+            if !projected {
+                for hidden in [NativeRoutedPEXGeometry.Interval(low: 200, high: 300), .init(low: 700, high: 800)] {
+                    #expect(try queries.geometry.exposedPairSpans(source: source, target: target,
+                        span: hidden, budget: &queries.budget, isCancelled: { false }).isEmpty)
+                }
+                let visibleEvents = queries.search.events.filter { $0.source == target && $0.target == source }
+                #expect(!visibleEvents.isEmpty)
+                #expect(visibleEvents.allSatisfy { $0.span.low >= 400 && $0.span.high <= 600 })
+            }
+        }
+    }
+
+    @Test func exposedLandingQueryAndCompleteGraphAreIndependentOfSourceOrder() throws {
+        let fixture = try RoutedPEXFixture(), input = landingOcclusionInput(fixture)
+        let ordered = try calculate(input, fixture, span: 1000)
+        let reversed = try calculate(fixture.replace(input, wires: input.wires.reversed(), nodes: input.nodes.reversed()),
+                                     fixture, span: 1000)
+        #expect(ordered.ir == reversed.ir)
+        #expect(ordered.queryReceipts.count == reversed.queryReceipts.count)
+        for (a, b) in zip(ordered.queryReceipts, reversed.queryReceipts) {
+            #expect(a.sourceIDs == b.sourceIDs && a.context == b.context)
+            #expect(a.requestedWidthDatabaseUnits == b.requestedWidthDatabaseUnits)
+            #expect(a.requestedDistanceDatabaseUnits == b.requestedDistanceDatabaseUnits)
+            #expect(a.effectiveLengthDatabaseUnits == b.effectiveLengthDatabaseUnits)
+            #expect(a.couplingFarads == b.couplingFarads && a.fringeFarads == b.fringeFarads)
+        }
+    }
+
+    private func exposureQueries(_ input: Input, _ fixture: RoutedPEXFixture) throws -> NativeRoutedPEXCalculation {
+        var calculation = try UnionSheetRoutedPEXCalculation(input: input, model: fixture.model,
+            groundModel: calibration(fixture), span: 1000, limits: fixture.limits)
+        let geometry = try NativeRoutedPEXGeometry(input: input, model: fixture.model,
+            budget: &calculation.budget, isCancelled: { false }, areaContacts: true)
+        let sources = try calculation.unionSources({ false }), units = input.databaseUnitsPerMicron
+        let union = try calculation.lower { accounting in
+            try RectilinearConductorUnionBuilder().build(sources: sources, databaseUnitsPerMicron: units,
+                accounting: &accounting, isCancelled: { false })
+        }
+        let wires = try calculation.queryWires(union: union, isCancelled: { false })
+        return try NativeRoutedPEXCalculation(geometry: .init(admitted: geometry, queryWires: wires, conductorUnion: union),
+            model: fixture.model, budget: &calculation.budget, isCancelled: { false })
+    }
+
+    private func landingOcclusionInput(_ fixture: RoutedPEXFixture) -> Input {
+        let base = fixture.input([
+            .init(id: "actual.LI", net: "S", layer: 1, x0: 17250, y0: 4515, x1: 17710, y1: 4515),
+            .init(id: "actual.M3", net: "T", layer: 4, x0: 8970, y0: 3740, x1: 17250, y1: 3740),
+            .init(id: "actual.leftLanding", net: "T", layer: 4, x0: 8900, y0: 3740, x1: 9050, y1: 3740),
+            .init(id: "actual.rightLanding", net: "T", layer: 4, x0: 17150, y0: 3740, x1: 17350, y1: 3740)])
+        let rectangles = [rect(17165, 4430, 17795, 4600), rect(8820, 3590, 17400, 3890),
+                          rect(8805, 3575, 9135, 3905), rect(17085, 3575, 17415, 3905)]
+        let wires = base.wires.enumerated().map { wire($0.element, rect: rectangles[$0.offset]) }
+        let pitches: [Int64] = [460, 340, 460, 680, 920, 3400]
+        let widths: [Int64] = [170, 140, 140, 300, 300, 1600]
+        let layers = base.layers.enumerated().map { index, layer in
+            Input.Layer(name: layer.name, level: layer.level, preferredDirection: layer.preferredDirection,
+                pitchDatabaseUnits: pitches[index], defaultWidthDatabaseUnits: widths[index],
+                sheetResistanceOhmsPerSquare: layer.sheetResistanceOhmsPerSquare,
+                searchOriginX: 0, searchOriginY: 0, originDerivationX: .dieLowerLeft, originDerivationY: .dieLowerLeft,
+                sourceFacts: layer.sourceFacts)
+        }
+        return .init(selection: base.selection, defArtifactID: base.defArtifactID, sourceArtifacts: base.sourceArtifacts,
+            databaseUnitsPerMicron: base.databaseUnitsPerMicron, dieBounds: rect(0, 0, 18400, 8160), layers: layers,
+            nets: base.nets, nodes: base.nodes, wires: wires, vias: [], terminals: base.terminals)
+    }
+
+    private func partialExposureInput(_ fixture: RoutedPEXFixture, projected: Bool) -> Input {
+        let y: Int64 = projected ? 200 : 0, layer = projected ? 3 : 2
+        let base = fixture.input([
+            .init(id: "S.main", net: "S", x0: 105, y0: 510, x1: 995, y1: 510),
+            .init(id: "S.lower", net: "S", x0: 105, y0: 490, x1: 395, y1: 490),
+            .init(id: "T.main", net: "T", layer: layer, x0: 105, y0: 310 + y, x1: 995, y1: 310 + y),
+            .init(id: "T.upper", net: "T", layer: layer, x0: 605, y0: 330 + y, x1: 995, y1: 330 + y)])
+        let rectangles = [rect(100, 500, 1000, 520), rect(100, 480, 400, 500),
+                          rect(100, 300 + y, 1000, 320 + y), rect(600, 320 + y, 1000, 340 + y)]
+        return fixture.replace(base, wires: base.wires.enumerated().map { wire($0.element, rect: rectangles[$0.offset]) })
+    }
+
     @Test func actualRuntimeAreaWeightsRetainCompensationAndEveryPositiveShare() throws {
         let allocation = try allocate([40_000, 200_000, 120_000, 40_000], farads: 4e-17, total: 400_000)
         #expect(Set(allocation.map(\.partIndex)) == Set(0..<4))

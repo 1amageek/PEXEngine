@@ -371,9 +371,25 @@ signal ground with role and query provenance; a signal-to-signal coupling remain
 an unordered inter-net operator. Same-net potential differences are owned by R,
 not modeled as inter-net capacitance. Missing active tables remain typed failures.
 
+The checked union's external-boundary inventory is the single face-eligibility
+owner for same-layer lateral pairs and diagonal pairs with disjoint normal
+projections. Before a target consumes visibility or advances a diagonal cursor,
+the shared positive longitudinal interval is clipped to both canonical bands'
+actual facing external boundaries. Internal partition faces consume no interval.
+A later exposed landing band therefore retains its own canonical rectangle,
+long axis, physical width, gap, source query and receipt; a coefficient queried
+at a hidden face is never reassigned to a different face. Partially eligible
+candidates consume only their eligible intervals, leaving the rest for later
+candidates in the existing track order. Diagonal cursors discard only an expired
+prefix, so an overlapping hidden candidate cannot suppress a later exposed one.
+Projected-overlap interlayer operators retain their existing footprint-area law
+and do not acquire a lateral-face eligibility requirement. Source empty events
+remain available to that area law. Legacy source-bbox execution has no checked
+union exposure inventory and retains its original traversal.
+
 Spatial attachment consumes common positive longitudinal intervals of actual
-facing cell ports, clipped by the operator and exposed physical boundaries for
-coplanar pairs. It does not spread a scalar over an indiscriminate Cartesian
+facing cell ports, clipped by the operator and the same exposed-boundary inventory
+used before query selection. It does not spread a scalar over an indiscriminate Cartesian
 product of cells. Interlayer projected-overlap ports use the exact common cell
 footprint area; diagonal nonoverlapping projections use the nearest exposed
 lateral faces. No absent height is replaced by zero. Area ground is apportioned by exact band/cell overlap area;
@@ -415,6 +431,11 @@ Legacy shared half-cell algebra retains its arithmetic order and failure contrac
 `NativeUnionSheetRoutedPEXTests` owns analytic rectangle/contact R and union C,
 the actual short L/via contact, subdivision/order/duplicate invariance, refinement
 conservation, reciprocity, explicit reference conversion, and failure budgets.
+The actual met3 landing/LI witness verifies that the buried 3890-DBU partition
+face cannot consume the 17335..<17415-DBU interval: the exposed 3905-DBU landing
+band is queried with its own 525-DBU gap, then attaches to its own real cell ports.
+Partial source/target exposure, projected-overlap preservation and reordered
+source records exercise the same admission boundary.
 Existing source-law and legacy analytical tests remain comparison/regression
 evidence only. Independent RC/delay/slew qualification and actual same-candidate
 PEX/STA remain separate required gates.

@@ -17,6 +17,7 @@ struct NativeRoutedPEXGeometry {
     let wires: [Input.Wire]
     let vias: [Input.Via]
     let sourceFacts: [Input.SourceFact]
+    let conductorUnion: NativeConductorUnion?
 
     init(input: Input, model: PEXOpenRCXSourceModel, budget: inout NativeRoutedPEXWorkBudget,
          isCancelled: () -> Bool, areaContacts: Bool = false) throws(NativeRoutedPEXError) {
@@ -207,14 +208,16 @@ struct NativeRoutedPEXGeometry {
         self.input = input; self.profile = model.profile; self.layers = layers; self.levels = levels; self.roles = roles; self.nodes = nodes
         self.terminals = terminals; self.wires = input.wires.sorted { $0.sourceOrdinal < $1.sourceOrdinal }
         self.vias = input.vias.sorted { $0.sourceOrdinal < $1.sourceOrdinal }; self.sourceFacts = facts
+        conductorUnion = nil
     }
 
     /// Query-only geometry after the original source input has already been admitted.
     /// These rectangles carry the checked physical union; they are not new source records.
-    init(admitted: NativeRoutedPEXGeometry, queryWires: [Input.Wire]) {
+    init(admitted: NativeRoutedPEXGeometry, queryWires: [Input.Wire], conductorUnion: NativeConductorUnion) {
         input = admitted.input; profile = admitted.profile; layers = admitted.layers; levels = admitted.levels
         roles = admitted.roles; nodes = admitted.nodes; terminals = admitted.terminals
         wires = queryWires; vias = admitted.vias; sourceFacts = admitted.sourceFacts
+        self.conductorUnion = conductorUnion
     }
     static func coordinate(_ x: Int64) -> Bool { x >= Int64(Int32.min) && x <= Int64(Int32.max) }
     static func valid(_ r: Input.Rect) -> Bool {

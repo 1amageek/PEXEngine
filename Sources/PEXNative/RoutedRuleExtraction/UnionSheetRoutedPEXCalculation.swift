@@ -41,7 +41,7 @@ struct UnionSheetRoutedPEXCalculation {
         var graph = try UnionSheetRoutedPEXGraph(sheet: sheet, input: input, budget: &budget, isCancelled: isCancelled)
         try attachGround(ground, sheet: sheet, graph: &graph, geometry: geometry, isCancelled: isCancelled)
         let wires = try queryWires(union: union, isCancelled: isCancelled)
-        let queryGeometry = NativeRoutedPEXGeometry(admitted: geometry, queryWires: wires)
+        let queryGeometry = NativeRoutedPEXGeometry(admitted: geometry, queryWires: wires, conductorUnion: union)
         var queries = try NativeRoutedPEXCalculation(geometry: queryGeometry, model: model,
                                                      budget: &budget, isCancelled: isCancelled)
         do { try queries.capacitance(isCancelled) }

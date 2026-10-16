@@ -107,6 +107,30 @@ struct NativeRoutedPEXEvents {
                                             for part in remaining {
                                                 try budget.visit(1, isCancelled)
                                                 let low = max(part.low, targetSpan.low), hi = min(part.high, targetSpan.high)
+                                                if g.conductorUnion != nil {
+                                                    if hi <= low {
+                                                        try budget.charge(.coordinateValues, 2)
+                                                        nextRemaining.append(part)
+                                                        continue
+                                                    }
+                                                    let eligible = try g.exposedPairSpans(source: source, target: target,
+                                                        span: .init(low: low, high: hi), budget: &budget, isCancelled: isCancelled)
+                                                    var cursor = part.low
+                                                    for interval in eligible {
+                                                        try budget.visit(1, isCancelled)
+                                                        if cursor < interval.low {
+                                                            try budget.charge(.coordinateValues, 2)
+                                                            nextRemaining.append(.init(low: cursor, high: interval.low))
+                                                        }
+                                                        if high && gap > 0 { try emit(source, target, interval, gap, contextBase) }
+                                                        cursor = interval.high
+                                                    }
+                                                    if cursor < part.high {
+                                                        try budget.charge(.coordinateValues, 2)
+                                                        nextRemaining.append(.init(low: cursor, high: part.high))
+                                                    }
+                                                    continue
+                                                }
                                                 if hi <= low { nextRemaining.append(part); continue }
                                                 if part.low < low { nextRemaining.append(.init(low: part.low, high: low)) }
                                                 if hi < part.high { nextRemaining.append(.init(low: hi, high: part.high)) }

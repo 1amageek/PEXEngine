@@ -165,6 +165,10 @@ extension NativeRoutedPEXCalculation {
     mutating func diagonal(_ event: Events.Event, span: Geometry.Interval, targetLevel: Int,
                            isCancelled: () -> Bool) throws(NativeRoutedPEXError) {
         if span.length <= 0 { return }
+        if geometry.conductorUnion != nil {
+            try exposedDiagonal(event, span: span, targetLevel: targetLevel, isCancelled: isCancelled)
+            return
+        }
         let source = geometry.wires[event.source]
         guard let sourceLayer = geometry.layers[source.layerName] else { throw .invalidInput(reason: .layer, sourceIDs: [source.sourceID]) }
         if targetLevel - sourceLayer.level > geometry.profile.diagonalContextDepth { return }
