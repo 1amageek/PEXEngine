@@ -1,0 +1,171 @@
+# RoutedInputPreparation
+
+## Purpose and Scope
+
+Own the host boundary from captured standard-cell DEF/LEF and explicit routed
+configuration to the Native routed extraction owner. Parent:
+[NativeBackend](../DESIGN.md). No children. The Native neutral geometry interface is fixed; preparation is verified independently
+of numerical extraction. A successful source load alone is not an extraction result.
+
+## Responsibilities and Boundaries
+
+Decode exact standard bytes with the owned DEF/LEF codecs, retain source identities,
+bind selected layers/instances/pins/nets/corners and compose the Native result with
+existing canonical standard exporters. Do not implement rule parsing, interpolation,
+geometrical context partition, coupling, R/C accumulation, Boolean proof or STA.
+Native is the primary numerical backend; external OpenRCX is correlation evidence.
+
+## Related Designs
+
+| Design | Relationship | Contract Used | Summary | Cautions |
+|---|---|---|---|---|
+| [NativeBackend](../DESIGN.md) | parent | Measured invocation/cancellation/evidence | In-process execution | No external fallback |
+| [NativeInput](../../../PEXCore/NativeInput/DESIGN.md) | depends on | Discriminated exact captured references | Configuration identity | URLs are availability |
+| [OpenRCXRules](../../../PEXParsers/OpenRCXRules/DESIGN.md) | depends on | Exact-source compiler/validation | Source tables | No analytical conversion |
+| [RoutedRuleExtraction](../../../PEXNative/RoutedRuleExtraction/DESIGN.md) | depends on | NativeRoutedPEXInput, limits and calculating protocol | Numerical owner | Queries alone do not prove routed extraction |
+| [PEXRuntime](../../../PEXRuntime/DESIGN.md) | used by | Corner admission, source checking, persistence | Public API/CLI | Preserve same-input replay |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Capture[Captured DEF / LEF / rule / source bytes] --> Kind[Explicit routed kind and schema]
+  Kind --> Decode[Owned standard DEF/LEF codecs]
+  Decode --> Binding[Exact source / corner / terminal binding]
+  Binding --> Native[Native geometry / context / R-C owner]
+  Native --> IR[Canonical wire-only ParasiticIR]
+  IR --> SPEF[Existing SPEF / source-check / persistence]
+  Failure[Typed failure] --> Evidence[Retain completed observations only]
+```
+
+## Contracts and Invariants
+
+`routedOpenRCXV1` requires DEF and a matching routed configuration schema. Mask
+configuration and source tables cannot be silently substituted. Before numerical
+work, verify all selected artifact digests/counts and retain full declared
+references for authority-bearing equality. The DEF design name, database-unit
+scale, placed master names, pin identities and net connections bind the selected
+standard-cell LEFs and requested top/source. No generated name, missing terminal,
+LEF property, contact or geometry is guessed from a cell name.
+
+Use `DEFLibraryReader`/`LEFLibraryReader`; do not add a second standard parser.
+Host projection preserves integer DBU geometry and exact source-derived layer
+width, pitch, direction, resistance, cut/via and instance-pose facts. The Native
+owner defines and validates NativeRoutedPEXInput. The host uses actual route
+rectangles, per-cut resistance and independent via landing boxes; Native owns
+context geometry, graph splitting and canonical R/C values. Coincident distinct source pins retain distinct names and actual contact facts;
+Native owns their deterministic electrical-equivalence topology. Internal coordinate
+nodes are reused, without collapsing source terminal identities. Whole-file SourceFact
+ranges identify the exact decoded bytes without inventing field byte positions.
+
+Every requested RC corner has one explicit source selection. Selected process,
+profile, rule table, technology LEF and required library LEFs must be captured.
+No nominal fallback, RC/MOS corner-name inference, hidden PVT scaling or analytical
+height model is permitted. The pinned law is v1, LEF wire resistance, over-cell
+false, zero coupling threshold and no pin capacitance. It retains via and coupling
+obligations; wire-only means no intrinsic cell pin C, not omission of routed vias.
+
+The Native owner returns the actual canonical network and evidence. The host does
+not recompute coefficients or repair missing topology. Same-candidate functional
+proof and STA remain consumer gates, independent of successful extraction. Existing
+Runtime source-terminal checking and exact captured inputs remain required.
+
+### Declared configuration and source roles
+
+NativeRoutedPEXConfiguration schema 1 contains PEXRoutedInputSources, explicit
+NativeRoutedPEXLimits, PEXOpenRCXCompilationLimits and NativeRoutedPEXPreparationLimits.
+Construction and JSON decode are declarations, not qualification.
+NativeRoutedPEXInputPreparing.prepare(context:requiredCornerIDs:isCancelled:) returns
+a non-Codable PreparedNativeRoutedPEXInput containing the projected Native input,
+compiled original source model, exact full source references and extraction limits.
+DefaultNativeRoutedPEXInputPreparer uses only the owned standard readers and rule
+compiler. The result is preparation evidence; Native must still admit and calculate
+the geometry. Configuration validation and projection share one call-local host
+budget. Exact source bytes are loaded once per content identity.
+
+The initial standard-cell profile admits Manhattan routed rectangles and fixed
+explicit via cut/landing rectangles. Generated-only vias without explicit geometry,
+nonzero macro ORIGIN, polygon/path pin ports and polygon DIEAREA fail explicitly.
+LEF numeric coordinates must reconstruct the parsed source value exactly from the
+integer DEF DBU value; no geometry tolerance is applied. The mandatory routedTechnologyLEF is the saved route geometry authority. Actual
+used layer units, WIDTH, PITCH and DIRECTION must agree with every selected full
+corner technology; numerical sheet/cut resistance remains the explicit corner law
+and is not forced equal to a nominal route view. Used fixed via cut/landing geometry
+must match actual full-source rectangles, not merely a matching via name.
+Cell LEF files without a
+UNITS declaration inherit the explicitly selected technology LEF unit scope; an
+explicit declaration must agree with that scope. Component orientation uses the
+owned DEF orientation convention and SIZE-normalized placement. Source top ports
+use their declared placement frame. End extensions retain actual declarations or
+the standard half-width default. Source endpoints within the actual contact are preferred; a wire-interior terminal
+uses an actual contact/centerline intersection. No terminal is placed at a guessed
+pin center. The pinned Native single pitch uses the original LEF X/first pitch,
+including anisotropic PITCH; both axes remain checked in source geometry joins. Source admission
+requires positive finite limits, injective corner IDs and cell-LEF identities, exact
+selection-to-rule/technology IDs, SHA-256 positive-length source identities and
+complete requested-corner coverage. Every distinct source identity has one full
+declared reference; conflicting descriptors for the same content are refused.
+Original request executionInputArtifacts are forwarded unchanged into execution
+context. When an ID has caller authority, the full declared reference must equal
+that authority. Captured generic input descriptors only establish content identity;
+they are not fabricated source descriptors. Configuration references alone remain
+caller declarations, not external qualification. Additional corners remain retained
+for selective retry. Limits separately cap per-source and aggregate raw bytes, host
+work visits, retained projected records and string bytes; they do not derive opaque
+codec allocation bytes from record counts. Qualified pin concatenations and generated
+node/wire/via identifiers reserve checked UTF-8 lengths before construction, without
+charging the resulting value a second time. Charging after concatenation would
+allow a large admitted source component name to allocate another projected name
+after the cumulative string reservation is exhausted. This ordering guarantee is
+not an allocator or RSS measurement.
+
+Until complete routed execution and persistence are connected, old Native and
+Runtime dispatch explicitly refuse routedOpenRCXV1. They cannot decode its bytes as
+mask configuration or call TechnologyIR.electricalModel(for:) for that branch.
+
+## Runtime Flows
+
+Runtime captures existing input roles first. Routed admission selects the explicit
+law and validates total corner/source coverage without invoking
+`TechnologyIR.electricalModel(for:)`. Adapter loading decodes captured bytes,
+prepares source tables and standard geometry, calls Native once per selected
+corner, retains source/topology/query evidence and returns the canonical result.
+Existing Runtime exporters produce wire-only SPEF. Reload/retry uses captured
+bytes and retained kind/profile/corner bindings; source deletion or location
+changes cannot switch the law or inputs.
+
+## State, Ownership, and Lifecycle
+
+Preparation is call-local and retains immutable source owners through calculation
+and evidence publication. Existing adapter task-group cancellation and joined
+monitor lifetime are preserved. No new global cache, shared mutable state or
+independent shutdown owner is introduced.
+
+## Failure, Concurrency, and Constraints
+
+Per-file and aggregate byte ceilings apply before materialization. Strict DEF
+readForRoutedPEX requires an explicit, unique positive integer UNITS declaration.
+This initial profile refuses omitted units rather than choosing between ordinary
+codec default 1000 and the pinned consumer default 100. It rejects unrepresented
+clauses affecting routing, connectivity or roles while leaving irrelevant metadata
+unqualified. Token ranges are not byte ranges. LEF/DEF opaque allocations remain
+input-byte bounded; host work/record/string ceilings do not claim managed RSS.
+Bounded-reader cancellation retains its operative typed `.cancelled` classification
+through configuration and source loading. Other read/decode errors retain their
+existing `.sourceDecode` diagnostics. Cancellation polling excludes uninterruptible
+hashing/encoding and LEF decoding. Native source/geometry/query limits must be checked before
+their own growth/work, with cumulative cancellation and no partial successful IR.
+Missing/duplicate/foreign references, corner gaps, incompatible DBU/layer/master
+bindings, unsupported geometry, absent law contexts and source/domain failures
+remain typed failures. Required evidence/export failure cannot publish success.
+
+## Verification and Change Impact
+
+Focused tests must execute actual DEF/LEF/rules through public API and CLI, source
+identity/corner/terminal refusals, missing/modified captured bytes, unsupported
+geometry, resource/cancellation failure and captured-only reload/retry. Existing
+mask-native regression protects compatibility. Numerical context/coupling/via
+tests belong to Native; exact source-table tests belong to Parsers. Integrated
+same-candidate proof plus requested STA and all RC corners remain task-level
+completion evidence. Direct DEF/LEF and Parsers product dependencies require a
+coherent manifest change after the lower interface is fixed.

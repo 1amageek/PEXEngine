@@ -657,6 +657,7 @@ public actor PEXOrchestrator {
                     technology: cornerTechnology,
                     nativeInput: request.nativeInput,
                     processProfile: request.processProfile,
+                    executionInputArtifacts: request.executionInputArtifacts,
                     backendSelection: request.backendSelection,
                     options: request.options,
                     workingDirectory: workspace.runDirectory,

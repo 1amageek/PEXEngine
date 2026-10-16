@@ -1,7 +1,7 @@
 # NativeBackend
 
 ## Purpose and Scope
-Composes captured standard layout and admitted configuration through actual native geometry, RC, electrodes and canonical projection. Parent: [PEXAdapters](../DESIGN.md). No children. Default registration and standard exporters are separate work.
+Composes captured standard layout and admitted configuration through actual native geometry, RC, electrodes and canonical projection. Parent: [PEXAdapters](../DESIGN.md). Child: [RoutedInputPreparation](RoutedInputPreparation/DESIGN.md). Default registration and standard exporters are separate work.
 
 ## Responsibilities and Boundaries
 Owns backend invocation, measured image stability, bounded input loading, asynchronous cancellation delivery into synchronous calculation and retained typed physical-topology evidence. Persistence and run orchestration consume the existing PEXExtracting result/failure contracts. Process calibration identity is required but never self-qualified.
@@ -32,6 +32,14 @@ flowchart LR
 ```
 
 ## Contracts and Invariants
+
+The additive routed-law composition is specified by
+[RoutedInputPreparation](RoutedInputPreparation/DESIGN.md). It uses an explicit
+`routedOpenRCXV1` configuration kind and DEF/LEF source inputs. The existing
+`maskGeometry` branch retains its own configuration version and analytical-law
+admission. The routed branch must not call the old analytical-model selector or
+reuse mask numerical evidence as routed evidence. Full routed execution remains
+pending the lower geometry interface; rule-query evaluation alone is insufficient.
 The default adapter constructor uses a statically admitted positive policy. Configurable construction validates all byte ceilings and polling duration. PEXDefaultBackends registers this actual adapter without requiring CLI callers to construct a private registry. Backend selection remains explicit; registration does not assign process trust.
 
 No success fallback exists. Unsupported formats/options fail explicitly. Initial implementation admits exact GDS/OASIS, full RC with coupling, and no operator threshold reduction; other modes remain unsupported until meaningfully implemented. Exact selected model calibration IDs must be present and hash/count verified even for direct adapter invocation. Native topology version 3 retains the exact LayoutVerify-owned electrical context; configuration version 3 binds the same interpretation and explicit durable net selectors through captured content identity before publication. [InputPreparation](../../PEXNative/InputPreparation/DESIGN.md) resolves selectors after actual standard import and capture; this adapter passes only prepared snapshot-local bindings to projection. Legacy topology and configuration versions fail decoding. Native evidence preserves occurrence indices/source paths, physical component footprint membership, pin incidence, opens/shorts, numeric node-to-canonical references, explicit electrode contacts and operator identity mapping. Imported transient UUIDs are observations, not semantic request identity. The canonical IR retains every native operator.

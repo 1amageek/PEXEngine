@@ -27,6 +27,14 @@ flowchart LR
 ```
 
 ## Contracts and Invariants
+
+The routed-native additive kind uses the existing `--native-input` /
+`inputs.nativeInput` path and
+[NativeInputLoading](../PEXRuntime/NativeInputLoading/DESIGN.md) admission. Its
+[source-law contract](../PEXCore/NativeInput/DESIGN.md) requires an explicit kind,
+DEF format and total RC-corner/source bindings; CLI spelling or corner names never
+select a numerical law implicitly. Full routed execution remains pending the
+Native geometry interface.
 Native requests require explicit nonempty unique corner IDs and a native input reference. `--native-input` overrides `inputs.nativeInput`; the config value resolves against the config directory, while the CLI value resolves against the process working directory. Shared Runtime loading rejects native selection without a reference and non-native backends with a supplied native reference. Explicit wrong types, empty corners, duplicate corners, invalid finite numbers and overflowing integers fail with typed PEXError. Omitted external corners retain their existing default. Numeric JSON values never coerce to booleans.
 
 ## Runtime Flows

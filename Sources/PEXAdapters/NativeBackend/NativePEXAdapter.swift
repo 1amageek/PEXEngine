@@ -100,7 +100,12 @@ public struct NativePEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
         }
     }
     private func admit(_ context: PEXExecutionContext) throws {
-        guard context.nativeInput != nil else { throw NativePEXBackendError.missingConfiguration }
+        guard let input = context.nativeInput else { throw NativePEXBackendError.missingConfiguration }
+        // FIXME(INCOMPLETE_IMPLEMENTATION): Routed execution is not connected to this production dispatch.
+        // Admit it only after strict standard-source preparation, Native calculation and retained replay evidence are integrated.
+        guard input.configurationKind == .maskGeometry else {
+            throw NativePEXBackendError.unsupportedRequest("Routed OpenRCX execution is not yet integrated")
+        }
         guard context.layoutFormat == .gds || context.layoutFormat == .oas else {
             throw NativePEXBackendError.unsupportedRequest("Native backend admits GDSII/OASIS geometry")
         }

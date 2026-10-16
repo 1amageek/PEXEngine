@@ -29,6 +29,8 @@ let package = Package(
     dependencies: [
         circuiteFoundationDependency,
         signoffToolSupportDependency,
+        .package(url: "https://github.com/1amageek/swift-mask-data.git",
+                 revision: "83c926044838fe12f579bc9d2526a8e55899fa60"),
         .package(url: "https://github.com/1amageek/semiconductor-layout.git",
                  revision: "dff91543bde691909418d87a784ca2412323048b"),
     ],
@@ -44,10 +46,12 @@ let package = Package(
         .target(
             name: "PEXAdapters",
             dependencies: [
-                "PEXCore", "PEXNative", "PEXPersistence",
+                "PEXCore", "PEXNative", "PEXPersistence", "PEXParsers",
+                .product(name: "DEF", package: "swift-mask-data"),
+                .product(name: "LEF", package: "swift-mask-data"),
                 .product(name: "LayoutIO", package: "semiconductor-layout"),
                 .product(name: "SignoffToolSupport", package: "SignoffToolSupport"),
-            ], exclude: ["DESIGN.md", "NativeBackend/DESIGN.md", "ProcessExecution/DESIGN.md"]
+            ], exclude: ["DESIGN.md", "NativeBackend/DESIGN.md", "NativeBackend/RoutedInputPreparation/DESIGN.md", "ProcessExecution/DESIGN.md"]
         ),
         .target(name: "PEXParsers", dependencies: ["PEXCore"], exclude: ["DESIGN.md", "OpenRCXRules/DESIGN.md"]),
         .target(name: "PEXNative", dependencies: [
@@ -117,6 +121,7 @@ let package = Package(
             resources: [
                 .copy("Fixtures/pex_plate.gds"),
                 .copy("Fixtures/inv1.gds"),
+                .copy("../PEXParsersTests/Fixtures/OpenRCXRules"),
             ]
         ),
         .testTarget(

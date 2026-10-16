@@ -24,6 +24,14 @@ flowchart LR
 ```
 
 ## Contracts and Invariants
+
+The additive native configuration kind is preserved during run-local location
+replacement and replay. Routed rule/technology/library sources reuse the existing
+unique calibration identity records and their byte budgets. Schema interpretation
+and full source-reference authority binding remain with the
+[NativeInput](../../PEXCore/NativeInput/DESIGN.md) and
+[RoutedInputPreparation](../../PEXAdapters/NativeBackend/RoutedInputPreparation/DESIGN.md)
+owners; capture does not manufacture an analytical calibration model.
 Reads stop at the selected byte ceiling and reject excess, directories and missing files. A successful capture stores exactly the bytes used for content identity. Configuration uses a stable semantic role; calibration record identity is derived from full digest and byte count, never a source filename. Reload and initial captured-request reconstruction require exactly one available record per role/identity, then verify stored bytes through existing integrity owners. Reconstruction rejects missing input files even when the aggregate manifest status allows partially available output; input-specific integrity evidence is reused. Configuration/reference reconstruction is performed once for request recording and initial execution. Calibration bytes use the raw format descriptor; their semantic schema is not inferred from a filename. Run-local path replacement does not change content identity.
 
 ## State, Ownership, and Lifecycle

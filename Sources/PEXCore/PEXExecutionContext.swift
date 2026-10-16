@@ -1,4 +1,5 @@
 import Foundation
+import CircuiteFoundation
 
 public struct PEXExecutionContext: Sendable {
     public typealias CancellationCheck = @Sendable () async throws -> Bool
@@ -12,6 +13,7 @@ public struct PEXExecutionContext: Sendable {
     public let topCell: String
     public let technology: TechnologyIR
     public let nativeInput: PEXNativeInputReference?
+    public let executionInputArtifacts: [ArtifactReference]
     public let processProfile: PEXProcessProfileReference?
     public let backendSelection: PEXBackendSelection
     public let options: PEXRunOptions
@@ -30,6 +32,7 @@ public struct PEXExecutionContext: Sendable {
         technology: TechnologyIR,
         nativeInput: PEXNativeInputReference? = nil,
         processProfile: PEXProcessProfileReference? = nil,
+        executionInputArtifacts: [ArtifactReference] = [],
         backendSelection: PEXBackendSelection = PEXBackendSelection(backendID: "unspecified"),
         options: PEXRunOptions,
         workingDirectory: URL,
@@ -46,6 +49,7 @@ public struct PEXExecutionContext: Sendable {
         self.technology = technology
         self.nativeInput = nativeInput
         self.processProfile = processProfile
+        self.executionInputArtifacts = executionInputArtifacts
         self.backendSelection = backendSelection
         self.options = options
         self.workingDirectory = workingDirectory

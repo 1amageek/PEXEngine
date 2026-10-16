@@ -34,6 +34,14 @@ flowchart TD
 
 ## Contracts and Invariants
 
+Routed-native intake follows the discriminated source-law contract at
+[NativeInput](../PEXCore/NativeInput/DESIGN.md) and host composition at
+[RoutedInputPreparation](../PEXAdapters/NativeBackend/RoutedInputPreparation/DESIGN.md).
+Its calibration admission requires complete explicit requested-corner source
+coverage and never invokes the mask analytical-model selector. Existing mask
+admission remains separate. Numerical success is pending the lower full geometry
+interface; unchanged public orchestration cannot by itself establish that support.
+
 PEXConfigMapper uses the actual configuration document URL as the base for every
 persisted input path, including `inputs.nativeInput`. It delegates native backend
 and document admission to the shared PEXNativeInputLoading service. Native
@@ -85,3 +93,8 @@ Failed canonical admission retains generated evidence and observed identity and 
 
 ## Verification and Change Impact
 NativePEXAdapterTests verifies default native execution, captured retry after source removal, and required SPEF failure retaining canonical/SPICE/topology evidence. PEXCanonicalExecutionTests proves real public orchestration/persistence/reload dispatch with a fileless in-process contract fixture and failure cases. Existing raw adapter/runtime tests prove raw parsing/evidence paths still execute. Changes to backend result types affect all adapters; native inputs, registration, standard exports, CLI and resume require cumulative integration after their own implementations converge.
+
+The original request executionInputArtifacts are forwarded unchanged to each
+PEXExecutionContext. Routed preparation consumes their full reference equality when
+provided, and independently verifies each actual source digest/count. These caller
+references do not by themselves confer external qualification.
