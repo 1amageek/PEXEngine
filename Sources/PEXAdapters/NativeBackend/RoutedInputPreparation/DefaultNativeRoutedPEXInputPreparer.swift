@@ -6,16 +6,21 @@ import PEXCore
 import PEXNative
 import PEXParsers
 import PEXPersistence
+import LogicDesignSerialization
 
 public struct DefaultNativeRoutedPEXInputPreparer: NativeRoutedPEXInputPreparing {
     private let compiler: any PEXOpenRCXCompiling
-    public init(compiler: any PEXOpenRCXCompiling = PEXOpenRCXSourceCompiler()) { self.compiler = compiler }
+    let decoder: any StructuralVerilogSourceDecoding
+    public init(compiler: any PEXOpenRCXCompiling = PEXOpenRCXSourceCompiler(),
+                decoder: any StructuralVerilogSourceDecoding = MappedGateVerilogCodec()) {
+        self.compiler = compiler; self.decoder = decoder
+    }
 
     public func prepare(context: PEXExecutionContext, requiredCornerIDs: [PEXCornerID],
-                        isCancelled: () -> Bool = { Task.isCancelled })
+                        isCancelled: @Sendable () -> Bool = { Task.isCancelled })
         throws(NativeRoutedPEXPreparationError) -> PreparedNativeRoutedPEXInput {
         guard let reference = context.nativeInput, reference.configurationKind == .routedOpenRCXV1,
-              context.layoutFormat == .def else { throw .invalidConfiguration("Routed preparation requires explicit routed kind and DEF") }
+              context.layoutFormat == .def, context.sourceNetlistFormat == .verilog else { throw .invalidConfiguration("Routed preparation requires explicit routed kind, DEF and structural Verilog") }
         let config: NativeRoutedPEXConfiguration
         do {
             guard !isCancelled(), !Task.isCancelled else { throw NativeRoutedPEXPreparationError.cancelled }
@@ -59,7 +64,7 @@ public struct DefaultNativeRoutedPEXInputPreparer: NativeRoutedPEXInputPreparing
             return bytes
         }
         let defBytes = try load(config.sources.expectedDEF, at: context.layoutURL)
-        _ = try load(config.sources.expectedSourceNetlist, at: context.sourceNetlistURL)
+        let netlistBytes = try load(config.sources.expectedSourceNetlist, at: context.sourceNetlistURL)
         var decodedLEFs: [ArtifactID: NativeRoutedPEXDecodedLEF] = [:]
         func decodeLEF(_ source: ArtifactReference) throws(NativeRoutedPEXPreparationError) -> NativeRoutedPEXDecodedLEF {
             try budget.visit(isCancelled: isCancelled)
@@ -103,8 +108,12 @@ public struct DefaultNativeRoutedPEXInputPreparer: NativeRoutedPEXInputPreparing
         var geometry = try NativeRoutedPEXStandardGeometry(source: source, defReference: config.sources.expectedDEF,
             technology: technology, routeTechnology: routeTechnology, cornerTechnologies: cornerTechnologies, libraries: libraries, selection: selected.selection, topCell: context.topCell,
             budget: budget, isCancelled: isCancelled)
+        let structural = try decodeSource(netlistBytes, top: context.topCell, limits: config.preparationLimits,
+            budget: &geometry.budget, isCancelled: isCancelled)
+        let sourceJoin = try geometry.joinSource(structural, sourceReference: config.sources.expectedSourceNetlist,
+            isCancelled: isCancelled)
         let input = try geometry.project(sourceArtifacts: sourceReferences.map(\.id), isCancelled: isCancelled)
-        return .init(input: input, model: model, limits: config.extractionLimits, sourceReferences: sourceReferences)
+        return .init(input: input, model: model, limits: config.extractionLimits, sourceReferences: sourceReferences, sourceJoin: sourceJoin)
     }
 
     // Both production read sites use this boundary so reader failures retain one mapping.

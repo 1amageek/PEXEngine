@@ -93,7 +93,7 @@ struct NativePEXAdapterTests {
             let image = try NativePEXCodeImage.measure()
             #expect(identity.binaryDigest == image.digest && identity.producer.build == image.digest.hexadecimalValue)
             #expect(identity.invocation.mode == .inProcess && identity.producer.identifier == "pex-native")
-            #expect(identity.producer.version == "3.0.0")
+            #expect(identity.producer.version == "3.1.0")
             let workspace = PEXRunWorkspace(baseURL: f.root, runID: result.runID)
             let resolver = try PEXArtifactResolver(workspace: workspace, manifest: result.artifactManifest)
             let record = try #require(resolver.records(kind: .processEvidence, availability: .available).first {

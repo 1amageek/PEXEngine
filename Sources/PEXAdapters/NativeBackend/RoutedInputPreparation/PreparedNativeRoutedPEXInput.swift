@@ -7,11 +7,12 @@ public struct PreparedNativeRoutedPEXInput: Sendable {
     public let input: NativeRoutedPEXInput
     public let model: PEXOpenRCXSourceModel
     public let limits: NativeRoutedPEXLimits
+    public let sourceJoin: NativeRoutedPEXSourceJoinEvidence
     public let sourceReferences: [ArtifactReference]
 
     init(input: NativeRoutedPEXInput, model: PEXOpenRCXSourceModel, limits: NativeRoutedPEXLimits,
-         sourceReferences: [ArtifactReference]) {
+         sourceReferences: [ArtifactReference], sourceJoin: NativeRoutedPEXSourceJoinEvidence) {
         self.input = input; self.model = model; self.limits = limits
-        self.sourceReferences = sourceReferences
+        self.sourceReferences = sourceReferences; self.sourceJoin = sourceJoin
     }
 }

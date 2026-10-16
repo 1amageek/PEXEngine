@@ -33,8 +33,14 @@ The routed-native additive kind uses the existing `--native-input` /
 [NativeInputLoading](../PEXRuntime/NativeInputLoading/DESIGN.md) admission. Its
 [source-law contract](../PEXCore/NativeInput/DESIGN.md) requires an explicit kind,
 DEF format and total RC-corner/source bindings; CLI spelling or corner names never
-select a numerical law implicitly. Full routed execution remains pending the
-Native geometry interface.
+select a numerical law implicitly. Routed execution requires explicit structural
+Verilog format and the owned source semantic join. `--source-netlist-format` accepts
+`spice`, `cdl`, or `verilog` and overrides `inputs.sourceNetlistFormat` in config
+mode. Both absent retain the historical SPICE default; filename extensions never
+select a source language. Typed `PEXProjectConfig.InputPaths.sourceNetlistFormat`
+uses the same default and is forwarded by PEXConfigMapper. Unknown format spellings
+fail before execution. Real CLI routed tests must execute the actual decoder,
+Native calculation, source and standard export gates.
 Native requests require explicit nonempty unique corner IDs and a native input reference. `--native-input` overrides `inputs.nativeInput`; the config value resolves against the config directory, while the CLI value resolves against the process working directory. Shared Runtime loading rejects native selection without a reference and non-native backends with a supplied native reference. Explicit wrong types, empty corners, duplicate corners, invalid finite numbers and overflowing integers fail with typed PEXError. Omitted external corners retain their existing default. Numeric JSON values never coerce to booleans.
 
 ## Runtime Flows

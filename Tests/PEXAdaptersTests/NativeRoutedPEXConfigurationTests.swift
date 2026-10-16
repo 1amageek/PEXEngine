@@ -61,14 +61,22 @@ struct NativeRoutedPEXConfigurationTests {
     @Test func limitsAndVersionAreAdmissionRequirements() throws {
         let f = try Fixture()
         let config = f.configuration([f.corner("nominal", .nominal)])
-        let old = NativeRoutedPEXConfiguration(version: 0, sources: config.sources, extractionLimits: config.extractionLimits,
+        let old = NativeRoutedPEXConfiguration(version: 1, sources: config.sources, extractionLimits: config.extractionLimits,
             compilationLimits: config.compilationLimits, preparationLimits: config.preparationLimits)
         #expect(throws: NativeRoutedPEXPreparationError.self) {
             try old.validate(requiredCornerIDs: ["nominal"], processName: "source-process")
         }
+        var legacyJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(config)) as? [String: Any])
+        var missingCaps = try #require(legacyJSON["preparationLimits"] as? [String: Any])
+        missingCaps.removeValue(forKey: "maximumNetlistManagedStorageBytes")
+        missingCaps.removeValue(forKey: "maximumNetlistAllocationBytes")
+        legacyJSON["preparationLimits"] = missingCaps
+        #expect(throws: DecodingError.self) {
+            _ = try JSONDecoder().decode(NativeRoutedPEXConfiguration.self, from: JSONSerialization.data(withJSONObject: legacyJSON))
+        }
         let bounded = NativeRoutedPEXConfiguration(sources: config.sources, extractionLimits: config.extractionLimits,
             compilationLimits: config.compilationLimits,
-            preparationLimits: .init(maximumSourceBytes: 10000, maximumTotalSourceBytes: 100000, maximumRecords: 100, maximumStringBytes: 1000, maximumWorkVisits: 1))
+            preparationLimits: .init(maximumSourceBytes: 10000, maximumTotalSourceBytes: 100000, maximumRecords: 100, maximumStringBytes: 1000, maximumWorkVisits: 1, maximumNetlistManagedStorageBytes: 64000000, maximumNetlistAllocationBytes: 128000000))
         #expect(throws: NativeRoutedPEXPreparationError.limitExceeded("workVisits")) {
             try bounded.validate(requiredCornerIDs: ["nominal"], processName: "source-process")
         }
@@ -100,7 +108,7 @@ struct NativeRoutedPEXConfigurationTests {
                     maximumGraphNodes: 1000, maximumGraphElements: 1000, maximumQueryReceipts: 1000),
                 compilationLimits: .init(maximumSourceBytes: 10000, maximumLineBytes: 1000, maximumLines: 1000,
                     maximumRecords: 1000, maximumRows: 1000, maximumWorkVisits: 10000),
-                preparationLimits: .init(maximumSourceBytes: 10000, maximumTotalSourceBytes: 100000, maximumRecords: 1000, maximumStringBytes: 10000, maximumWorkVisits: 10000))
+                preparationLimits: .init(maximumSourceBytes: 10000, maximumTotalSourceBytes: 100000, maximumRecords: 1000, maximumStringBytes: 10000, maximumWorkVisits: 10000, maximumNetlistManagedStorageBytes: 64000000, maximumNetlistAllocationBytes: 128000000))
         }
     }
 }

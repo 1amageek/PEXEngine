@@ -122,6 +122,7 @@ public enum CLIRouter {
             --config <path>       Path to PEX project config JSON
             --layout <path>       Layout file path (direct mode)
             --netlist <path>      Netlist file path (direct mode)
+            --source-netlist-format <format>  spice (default), cdl, or verilog; config override
             --top-cell <name>     Top cell name (direct mode)
             --technology <path>   Technology file path (direct mode)
             --corner-technology <id>=<path>

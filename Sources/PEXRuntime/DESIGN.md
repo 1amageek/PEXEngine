@@ -39,8 +39,13 @@ Routed-native intake follows the discriminated source-law contract at
 [RoutedInputPreparation](../PEXAdapters/NativeBackend/RoutedInputPreparation/DESIGN.md).
 Its calibration admission requires complete explicit requested-corner source
 coverage and never invokes the mask analytical-model selector. Existing mask
-admission remains separate. Numerical success is pending the lower full geometry
-interface; unchanged public orchestration cannot by itself establish that support.
+admission remains separate. The verified Native routed calculator supplies numerical execution. Public routed
+success additionally requires the owned structural-source decoder and host exact
+DEF/netlist semantic join; terminal-name coverage alone does not establish that join.
+The complete requested corner IDs are forwarded into every execution context.
+Each selected corner validates its explicit process/source selection without
+analytical model construction. Required canonical and standard output publication,
+source checking, captured-only reload and retry preserve their existing semantics.
 
 PEXConfigMapper uses the actual configuration document URL as the base for every
 persisted input path, including `inputs.nativeInput`. It delegates native backend

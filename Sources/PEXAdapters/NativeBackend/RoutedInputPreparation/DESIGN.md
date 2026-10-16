@@ -21,6 +21,7 @@ Native is the primary numerical backend; external OpenRCX is correlation evidenc
 |---|---|---|---|---|
 | [NativeBackend](../DESIGN.md) | parent | Measured invocation/cancellation/evidence | In-process execution | No external fallback |
 | [NativeInput](../../../PEXCore/NativeInput/DESIGN.md) | depends on | Discriminated exact captured references | Configuration identity | URLs are availability |
+| [LogicDesign codec](../../../../../LogicDesign/Sources/LogicDesignSerialization/Codec/DESIGN.md) | depends on | StructuralVerilogSourceDecoding | Owned flat structural syntax and alias components | Source facts do not grant functional proof authority |
 | [OpenRCXRules](../../../PEXParsers/OpenRCXRules/DESIGN.md) | depends on | Exact-source compiler/validation | Source tables | No analytical conversion |
 | [RoutedRuleExtraction](../../../PEXNative/RoutedRuleExtraction/DESIGN.md) | depends on | NativeRoutedPEXInput, limits and calculating protocol | Numerical owner | Queries alone do not prove routed extraction |
 | [PEXRuntime](../../../PEXRuntime/DESIGN.md) | used by | Corner admission, source checking, persistence | Public API/CLI | Preserve same-input replay |
@@ -72,7 +73,7 @@ Runtime source-terminal checking and exact captured inputs remain required.
 
 ### Declared configuration and source roles
 
-NativeRoutedPEXConfiguration schema 1 contains PEXRoutedInputSources, explicit
+NativeRoutedPEXConfiguration schema 2 contains PEXRoutedInputSources, explicit
 NativeRoutedPEXLimits, PEXOpenRCXCompilationLimits and NativeRoutedPEXPreparationLimits.
 Construction and JSON decode are declarations, not qualification.
 NativeRoutedPEXInputPreparing.prepare(context:requiredCornerIDs:isCancelled:) returns
@@ -119,9 +120,10 @@ allow a large admitted source component name to allocate another projected name
 after the cumulative string reservation is exhausted. This ordering guarantee is
 not an allocator or RSS measurement.
 
-Until complete routed execution and persistence are connected, old Native and
-Runtime dispatch explicitly refuse routedOpenRCXV1. They cannot decode its bytes as
-mask configuration or call TechnologyIR.electricalModel(for:) for that branch.
+Runtime and Native dispatch select routedOpenRCXV1 explicitly and require the
+owned structural decoder plus complete source join before calculation. They cannot
+decode its bytes as mask configuration or call TechnologyIR.electricalModel(for:)
+for that branch. Missing evidence or required standard output fails publication.
 
 ## Runtime Flows
 
@@ -169,3 +171,31 @@ tests belong to Native; exact source-table tests belong to Parsers. Integrated
 same-candidate proof plus requested STA and all RC corners remain task-level
 completion evidence. Direct DEF/LEF and Parsers product dependencies require a
 coherent manifest change after the lower interface is fixed.
+
+### Structural source join and decoder resource boundary
+
+Routed preparation requires structural Verilog through the LogicDesignSerialization
+owned source-only decoder. Its flat scalar DTO preserves actual top, port direction,
+instance/master names, named connections, binary constants and directional aliases,
+with lower-owned canonical alias components and exact source byte positions. The
+host adds no Verilog lexer/parser or functional truth inference. Every DEF component
+matches exactly one source instance/master. Every non-PG top port and placed-cell
+pin must match the same canonical source electrical net as the complete saved DEF
+terminal set. Distinct DEF signal nets cannot silently partition one source alias
+component. PG/reference roles remain derived from actual LEF/DEF USE, independent
+of functional source connectivity. Missing, foreign, rewired or extra source/DEF
+signal terminals fail; unused declared source nets alone do not fabricate geometry.
+
+The public preparation cancellation callback is `@Sendable`; lower checkpoints
+observe it and Task cancellation under one immutable call-local control owner. No
+unchecked capture or target-specific weakening is admitted. The source decoder
+uses the remaining host work/record/string ceilings under one synchronous kernel
+context. There is no concurrent host charging during decode; actual lower usage is
+charged back once before further host work. Exhaustion is checked by the lower
+context before work/allocation. Schema 2 adds mandatory positive
+`maximumNetlistManagedStorageBytes` and `maximumNetlistAllocationBytes` to preparation
+limits. These bound the decoder's exact logical reservations/allocation volume,
+not opaque LEF allocations, the whole host managed heap or RSS. Three lower storage
+reservations are the decoder's published operation contract. Other unused kernel
+resources are disabled at one, without guessed allocation-to-record conversions.
+Old schema 1 configuration is refused rather than receiving invented byte caps.

@@ -5,7 +5,7 @@ import PEXParsers
 
 /// Explicit source declarations. Decoding this value does not admit geometry or qualify its RC law.
 public struct NativeRoutedPEXConfiguration: Sendable, Codable, Hashable {
-    public static let currentVersion = 1
+    public static let currentVersion = 2
     public let version: Int
     public let sources: PEXRoutedInputSources
     public let extractionLimits: NativeRoutedPEXLimits
@@ -35,6 +35,7 @@ public struct NativeRoutedPEXConfiguration: Sendable, Codable, Hashable {
         guard version == Self.currentVersion else { throw .invalidConfiguration("Unsupported routed configuration version") }
         let limits = preparationLimits
         guard limits.maximumSourceBytes > 0, limits.maximumTotalSourceBytes > 0, limits.maximumRecords > 0, limits.maximumStringBytes > 0, limits.maximumWorkVisits > 0,
+              limits.maximumNetlistManagedStorageBytes > 0, limits.maximumNetlistAllocationBytes > 0,
               sources.corners.count <= limits.maximumRecords,
               sources.standardCellLEFs.count <= limits.maximumRecords,
               requiredCornerIDs.count <= limits.maximumRecords,

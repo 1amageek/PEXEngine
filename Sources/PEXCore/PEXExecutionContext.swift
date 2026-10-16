@@ -6,6 +6,7 @@ public struct PEXExecutionContext: Sendable {
 
     public let runID: PEXRunID
     public let corner: PEXCorner
+    public let requestedCornerIDs: [PEXCornerID]
     public let layoutURL: URL
     public let layoutFormat: LayoutFormat
     public let sourceNetlistURL: URL
@@ -24,6 +25,7 @@ public struct PEXExecutionContext: Sendable {
     public init(
         runID: PEXRunID,
         corner: PEXCorner,
+        requestedCornerIDs: [PEXCornerID]? = nil,
         layoutURL: URL,
         layoutFormat: LayoutFormat = .gds,
         sourceNetlistURL: URL,
@@ -41,6 +43,7 @@ public struct PEXExecutionContext: Sendable {
     ) {
         self.runID = runID
         self.corner = corner
+        self.requestedCornerIDs = requestedCornerIDs ?? [corner.id]
         self.layoutURL = layoutURL
         self.layoutFormat = layoutFormat
         self.sourceNetlistURL = sourceNetlistURL

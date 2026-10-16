@@ -4,6 +4,10 @@ struct NativeRoutedPEXPreparationBudget {
     private var stringBytes = 0
     private var workVisits = 0
 
+    var remainingRecords: Int { limits.maximumRecords - records }
+    var remainingStringBytes: Int { limits.maximumStringBytes - stringBytes }
+    var remainingWorkVisits: Int { limits.maximumWorkVisits - workVisits }
+
     init(limits: NativeRoutedPEXPreparationLimits) { self.limits = limits }
 
     mutating func visit(_ count: Int = 1, isCancelled: () -> Bool = { Task.isCancelled }) throws(NativeRoutedPEXPreparationError) {

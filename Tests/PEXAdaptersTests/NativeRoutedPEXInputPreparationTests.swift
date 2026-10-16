@@ -122,7 +122,7 @@ struct NativeRoutedPEXInputPreparationTests {
             try DefaultNativeRoutedPEXInputPreparer().prepare(context: f.context(), requiredCornerIDs: ["nominal"], isCancelled: { true })
         }
         let bounded = try RoutedPreparationFixture(limits: .init(maximumSourceBytes: 16000000, maximumTotalSourceBytes: 64000000,
-            maximumRecords: 100000, maximumStringBytes: 1000000, maximumWorkVisits: 1))
+            maximumRecords: 100000, maximumStringBytes: 1000000, maximumWorkVisits: 1, maximumNetlistManagedStorageBytes: 64000000, maximumNetlistAllocationBytes: 128000000))
         defer { cleanup(bounded) }
         #expect(throws: NativeRoutedPEXPreparationError.limitExceeded("workVisits")) {
             try DefaultNativeRoutedPEXInputPreparer().prepare(context: bounded.context(), requiredCornerIDs: ["nominal"])
@@ -131,7 +131,7 @@ struct NativeRoutedPEXInputPreparationTests {
         let largeName = String(repeating: "u", count: 2048)
         let named = try RoutedPreparationFixture(defOverride: originalSource.replacingOccurrences(of: "U2", with: largeName),
             limits: .init(maximumSourceBytes: 16000000, maximumTotalSourceBytes: 64000000,
-                maximumRecords: 100000, maximumStringBytes: 3000, maximumWorkVisits: 100000000))
+                maximumRecords: 100000, maximumStringBytes: 3000, maximumWorkVisits: 100000000, maximumNetlistManagedStorageBytes: 64000000, maximumNetlistAllocationBytes: 128000000))
         defer { cleanup(named) }
         #expect(throws: NativeRoutedPEXPreparationError.limitExceeded("stringBytes")) {
             try DefaultNativeRoutedPEXInputPreparer().prepare(context: named.context(), requiredCornerIDs: ["nominal"])

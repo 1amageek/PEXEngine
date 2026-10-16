@@ -38,14 +38,20 @@ The additive routed-law composition is specified by
 `routedOpenRCXV1` configuration kind and DEF/LEF source inputs. The existing
 `maskGeometry` branch retains its own configuration version and analytical-law
 admission. The routed branch must not call the old analytical-model selector or
-reuse mask numerical evidence as routed evidence. Full routed execution remains
-pending the lower geometry interface; rule-query evaluation alone is insufficient.
+reuse mask numerical evidence as routed evidence. Routed calculation composes the verified `PinnedRoutedPEXCalculator` with exact
+source preparation. Public routed admission requires the owned structural
+source decoder and complete DEF/source semantic join; rule-query
+evaluation or terminal-name coverage alone is insufficient.
 The default adapter constructor uses a statically admitted positive policy. Configurable construction validates all byte ceilings and polling duration. PEXDefaultBackends registers this actual adapter without requiring CLI callers to construct a private registry. Backend selection remains explicit; registration does not assign process trust.
 
 No success fallback exists. Unsupported formats/options fail explicitly. Initial implementation admits exact GDS/OASIS, full RC with coupling, and no operator threshold reduction; other modes remain unsupported until meaningfully implemented. Exact selected model calibration IDs must be present and hash/count verified even for direct adapter invocation. Native topology version 3 retains the exact LayoutVerify-owned electrical context; configuration version 3 binds the same interpretation and explicit durable net selectors through captured content identity before publication. [InputPreparation](../../PEXNative/InputPreparation/DESIGN.md) resolves selectors after actual standard import and capture; this adapter passes only prepared snapshot-local bindings to projection. Legacy topology and configuration versions fail decoding. Native evidence preserves occurrence indices/source paths, physical component footprint membership, pin incidence, opens/shorts, numeric node-to-canonical references, explicit electrode contacts and operator identity mapping. Imported transient UUIDs are observations, not semantic request identity. The canonical IR retains every native operator.
 The runtime compiler identity is explicitly unavailable, not inferred from the numerical law; verification build provenance records the actual toolchain. The producer build is the measured native backing-file digest, invocation is in-process, and before/after image observations must agree. Caller executable/environment overrides are rejected because no external process is invoked. Failure retains the actual measured identity and already completed artifacts, with no partial canonical result.
-The producer version is `3.0.0`; its algorithm-environment fingerprint is
-`native-device-aware-contact-admission-v3`. The captured model and canonical `nativeLaw`
+The producer version is `3.1.0`. The algorithm-environment fingerprint binds the
+explicit input kind and numerical law: mask geometry retains
+`native-device-aware-contact-admission-v3`; routed inputs select
+`pinned-openrcx-v1-lef-res-overcell-false`. The backing-image digest remains measured
+from the executing image. A prior mask execution identity cannot qualify routed
+execution. The captured model and canonical `nativeLaw`
 select either `analyticalRectilinearV1` or `singlePlaneCoplanarGroundV1`, with no old
 law alias or automatic selection. Algorithm changes invalidate prior execution
 identity. The screened law's source-derived fringe multiplier is an approximation
@@ -81,3 +87,33 @@ Admission requires agreement within the observed SPICE decimal quantization plus
 The ideal substrate reference is explicitly named `0` for native standard output and `VSUBS` by the installed Magic deck. This naming correspondence preserves the ground-capacitance observable; a native model naming `VSUBS` cannot pass the required SPEF implicit-reference export and is not reported as a successful public run.
 
 Terminal resistance retains the existing independent Kirchhoff evidence at [ElectrodeConstruction](../../PEXNative/ElectrodeConstruction/DESIGN.md). A minimal installed-Magic probe produced aliased duplicate resistor networks from painted ports; reimporting its exact standard GDSII through the current extraction driver produced no resistor network. This prevents a matched external terminal-resistance claim on that public path. Raw GDSII, `.ext`, `.res.ext`, SPICE and process logs are retained with the correlation verification; they are not repaired or fitted into agreement.
+
+### Routed execution composition
+
+A routed calculation uses the same structured calculation/monitor lifetime as the
+mask branch. Each execution context retains every explicitly requested corner ID;
+direct single-corner contexts declare that one corner. Runtime validates the entire
+requested matrix from captured configuration before adapter invocation, without
+selecting an analytical electrical model. Per-corner preparation binds all required
+technology views and selects only that corner's explicit original source rule law.
+
+Successful Native routed calculation guarantees admitted terminal incidence, no
+cross-net conductor shorts and connected signal-net electrical graphs. Only that
+success permits a zero-defect Core topology summary; exceptions do not manufacture
+zero observations. Native input, result and source manifest are required process
+evidence named `native-routed-input.json`, `native-routed-result.json` and
+`native-routed-source.json`. The source manifest binds full references, compiled
+source model/profile, numerical limits, policy, measured image and execution
+identity. Its decoded values declare observations, not process qualification.
+Evidence publication/image stability/cancellation checks remain required before
+canonical success. Raw finite evidence caps bound output bytes, not JSONEncoder
+allocation or total RSS.
+
+The structural source codec owns Verilog syntax and alias/constant interpretation.
+The host owns exact comparison to saved DEF top, component/master identity and
+non-PG terminal connectivity; library PG roles remain source-derived. This
+semantic gate is not replaceable by the existing Runtime name-coverage check.
+Runtime's existing source report, required standard exports and captured-only
+reload/retry remain additional gates. Behavioral verification must exercise real
+Native calculation, explicit corner matrix, producer/law distinction, actual SPEF
+reload with instance pin identity, malformed/rewired source refusal and CLI replay.

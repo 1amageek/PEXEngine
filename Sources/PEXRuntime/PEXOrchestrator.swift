@@ -649,6 +649,7 @@ public actor PEXOrchestrator {
                 let context = PEXExecutionContext(
                     runID: runID,
                     corner: corner,
+                    requestedCornerIDs: request.corners.map(\.id),
                     layoutURL: request.layoutURL,
                     layoutFormat: request.layoutFormat,
                     sourceNetlistURL: request.sourceNetlistURL,

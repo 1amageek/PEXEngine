@@ -84,10 +84,28 @@ struct PEXPipeline: Sendable {
                                          technologiesByCorner: [String: TechnologyIR],
                                          inputArtifacts: [PEXArtifactRecord]) throws {
         guard let input = request.nativeInput else { return }
-        // FIXME(INCOMPLETE_IMPLEMENTATION): Routed source-law admission is not connected to the public Runtime.
-        // Complete exact captured-source/corner validation before enabling Native routed execution and replay.
-        guard input.configurationKind == .maskGeometry else {
-            throw PEXError.invalidInput("Routed OpenRCX Runtime admission is not yet integrated")
+        if input.configurationKind == .routedOpenRCXV1 {
+            guard request.layoutFormat == .def, request.sourceNetlistFormat == .verilog else {
+                throw PEXError.invalidInput("Routed extraction requires DEF and structural Verilog")
+            }
+            let configuration = try JSONDecoder().decode(NativeRoutedPEXConfiguration.self,
+                from: PEXBoundedInputReader().read(input.configurationURL, maximumBytes: input.maximumConfigurationBytes))
+            try configuration.validate(requiredCornerIDs: request.corners.map(\.id),
+                processName: technology.processName, authorityReferences: request.executionInputArtifacts)
+            let available = Set(inputArtifacts.filter { $0.matches(kind: .calibrationInput) }.compactMap { $0.reference?.id })
+            var required = Set(configuration.sources.standardCellLEFs.map(\.id))
+            required.insert(configuration.sources.routedTechnologyLEF.id)
+            for corner in request.corners {
+                guard let selected = configuration.sources.corners.first(where: { $0.cornerID == corner.id }),
+                      selected.selection.processName == (technologiesByCorner[corner.id.value] ?? technology).processName else {
+                    throw PEXError.invalidInput("Routed corner process/source selection differs from the request")
+                }
+                required.insert(selected.rules.id); required.insert(selected.technologyLEF.id)
+            }
+            guard required.isSubset(of: available) else {
+                throw PEXError.invalidInput("Requested routed source matrix is not completely captured")
+            }
+            return
         }
         let available = Set(inputArtifacts.filter { $0.matches(kind: .calibrationInput) }.compactMap { $0.reference?.id })
         for corner in request.corners {

@@ -29,6 +29,8 @@ let package = Package(
     dependencies: [
         circuiteFoundationDependency,
         signoffToolSupportDependency,
+        .package(url: "https://github.com/1amageek/LogicDesign.git",
+                 revision: "743bde6540e751b3861099d4bf327cfb3f47cd56"),
         .package(url: "https://github.com/1amageek/swift-mask-data.git",
                  revision: "83c926044838fe12f579bc9d2526a8e55899fa60"),
         .package(url: "https://github.com/1amageek/semiconductor-layout.git",
@@ -47,6 +49,8 @@ let package = Package(
             name: "PEXAdapters",
             dependencies: [
                 "PEXCore", "PEXNative", "PEXPersistence", "PEXParsers",
+                .product(name: "LogicDesignSerialization", package: "LogicDesign"),
+                .product(name: "LogicKernelCore", package: "LogicDesign"),
                 .product(name: "DEF", package: "swift-mask-data"),
                 .product(name: "LEF", package: "swift-mask-data"),
                 .product(name: "LayoutIO", package: "semiconductor-layout"),

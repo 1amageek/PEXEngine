@@ -29,6 +29,7 @@ and independent physical process qualification remain separate gaps.
 | [PEXRuntime](Sources/PEXRuntime/DESIGN.md) | child | Shared bounded native reference loading, typed config mapping, captured execution and output dispatch | Config intake and run lifecycle | Referenced URLs retain Core meaning; physical process qualification remains independent |
 | [PEXPersistence](Sources/PEXPersistence/DESIGN.md) | child | Immutable input/output capture and reload | Run artifact owner | Integrity does not qualify process physics |
 | [CircuiteFoundation](../CircuiteFoundation/DESIGN.md) | depends on | ArtifactID, evidence, provenance | Shared content identity | Identity is separate from availability |
+| [LogicDesign codec](../LogicDesign/Sources/LogicDesignSerialization/Codec/DESIGN.md) | depends on | StructuralVerilogSourceDecoding | Exact flat structural source facts for routed DEF joining | No canonical functional sidecar or pin-role inference |
 | [ToolQualification](../ToolQualification/DESIGN.md) | used by | Raw measured observations | Independent trust decision | PEX does not self-qualify a process |
 
 ## Purpose and Scope
@@ -58,7 +59,9 @@ flowchart TD
     Report["Extractor corpus report"] --> Observations["Raw implementation and correlation observations"]
     Observations --> ToolQualification["ToolQualification trust decision"]
 
-    DEF["Routed DEF + exact LEF/rule bytes"] --> OpenRCX["OpenROAD / OpenRCX process"]
+    DEF["Routed DEF + exact LEF/rule bytes"] --> RoutedNative["Native source-bound routed calculation"]
+    RoutedNative --> Canonical
+    DEF --> OpenRCX["OpenROAD / OpenRCX process"]
     OpenRCX --> RawEvidence["Tcl + version logs + execution logs + SPEF"]
     RawEvidence --> Parse
 ```

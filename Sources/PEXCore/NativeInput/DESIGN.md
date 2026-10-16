@@ -38,7 +38,9 @@ kind. No malformed routed document is retried as mask configuration.
 The routed configuration binds the exact DEF and source-netlist identities,
 the mandatory routedTechnologyLEF reference defining the saved DEF geometry,
 ordered standard-cell LEF references, per-corner full technology LEF references and a total explicit
-requested-corner-to-OpenRCX-source selection. It retains full ArtifactReference
+requested-corner-to-OpenRCX-source selection. Execution context forwards the exact
+requested corner ID list to preparation; a directly constructed single-corner
+context declares its selected corner when no wider matrix is supplied. It retains full ArtifactReference
 values wherever the caller supplies authority-bearing references; byte capture
 matches their ArtifactID digest/count through existing calibration associations.
 All auxiliary files use the existing bounded calibration capture path. Availability
