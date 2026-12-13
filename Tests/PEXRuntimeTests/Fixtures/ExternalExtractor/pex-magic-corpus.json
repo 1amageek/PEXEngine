@@ -109,7 +109,7 @@
       "caseID": "sky130-inverter-magic-pex",
       "layoutPath": "../../../PEXAdaptersTests/Fixtures/inv1.gds",
       "topCell": "sky130_fd_sc_hd__inv_1",
-      "sourceNetlist": ".subckt sky130_fd_sc_hd__inv_1 VPWR VGND A Y\n.ends sky130_fd_sc_hd__inv_1\n",
+      "sourceNetlist": ".subckt sky130_fd_sc_hd__inv_1 A VGND VNB VPB VPWR Y\n.ends sky130_fd_sc_hd__inv_1\n",
       "technology": {
         "processName": "sky130A",
         "stack": [{"name": "met1", "order": 1, "material": "metal"}],
@@ -139,7 +139,7 @@
       "caseID": "sky130-inverter-magic-pex-ss",
       "layoutPath": "../../../PEXAdaptersTests/Fixtures/inv1.gds",
       "topCell": "sky130_fd_sc_hd__inv_1",
-      "sourceNetlist": ".subckt sky130_fd_sc_hd__inv_1 VPWR VGND A Y\n.ends sky130_fd_sc_hd__inv_1\n",
+      "sourceNetlist": ".subckt sky130_fd_sc_hd__inv_1 A VGND VNB VPB VPWR Y\n.ends sky130_fd_sc_hd__inv_1\n",
       "technology": {
         "processName": "sky130A",
         "stack": [{"name": "met1", "order": 1, "material": "metal"}],
