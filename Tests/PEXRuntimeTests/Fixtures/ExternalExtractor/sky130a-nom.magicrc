@@ -1,0 +1,2 @@
+source [file join $env(PDK_ROOT) sky130A libs.tech magic sky130A.magicrc]
+extract style ngspice()

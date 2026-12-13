@@ -560,6 +560,26 @@ a PVT signoff claim. `extractorRun.multiCorner.notes` remains a human-readable
 diagnostic. PVT claims still require foundry-qualified decks and correlation
 data.
 
+The Sky130A plate regression selects the installed Magic ngspice low-R/low-C,
+nominal and high-R/high-C styles through distinct initialization decks.
+All three use the same technology. A 10 µm square of metal1 has 100 µm²
+area and 40 µm perimeter. Its expected ground capacitance in aF is
+100 times the area coefficient plus 40 times the perimeter coefficient.
+
+| Style | Area (aF/µm²) | Edge (aF/µm) | Expected (fF) |
+|---|---:|---:|---:|
+| lrlc | 20.2 | 34.41 | 3.3964 |
+| nominal | 25.78 | 40.57 | 4.2008 |
+| hrhc | 35.7 | 49.59 | 5.5536 |
+
+Use 0.0001 fF absolute tolerance at the reported decimal resolution.
+The installed sky130A.tech tables are the reference for this regression.
+Require sharedTechnology and comparison of each individual style. Swapping
+high and low decks must fail even though their total is unchanged.
+Retain the initialization files and record installed technology, Tcl and
+startup file hashes with the run. The plate has no drawn ports and tests
+neither resistance nor transistor process corners.
+
 ## 15. Integration Contract for Host Apps
 
 Host app responsibilities:

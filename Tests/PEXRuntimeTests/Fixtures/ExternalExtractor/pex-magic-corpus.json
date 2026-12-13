@@ -11,7 +11,8 @@
       "pex.standard-cell",
       "pex.rc-network",
       "pex.multi-corner",
-      "pex.corner-technology"
+      "pex.corner-technology",
+      "pex.sky130a-rc-styles"
     ]
   },
   "cases": [
@@ -164,6 +165,68 @@
         "pex.standard-cell",
         "pex.rc-network"
       ]
+    },
+    {
+      "caseID": "sky130a-metal1-rc-styles",
+      "layoutPath": "../pex_plate.gds",
+      "topCell": "pex_plate",
+      "sourceNetlist": ".subckt pex_plate\n.ends pex_plate\n",
+      "technology": {
+        "processName": "sky130A",
+        "stack": [
+          {
+            "name": "met1",
+            "order": 1,
+            "material": "metal"
+          }
+        ],
+        "logicalToPhysicalLayerMap": {
+          "met1": "met1"
+        },
+        "vias": [],
+        "defaultExtractionRules": {
+          "reductionPolicy": "none"
+        },
+        "backendHints": {
+          "magic": {
+            "deckRole": "extraction"
+          }
+        }
+      },
+      "toleranceF": 1e-19,
+      "coverageTags": [
+        "pex.magic",
+        "pex.ground-cap",
+        "pex.total-capacitance",
+        "pex.physical-value",
+        "pex.multi-corner",
+        "pex.sky130a-rc-styles"
+      ],
+      "corners": [
+        "lrlc",
+        "nom",
+        "hrhc"
+      ],
+      "cornerDeckPaths": {
+        "lrlc": "sky130a-lrlc.magicrc",
+        "nom": "sky130a-nom.magicrc",
+        "hrhc": "sky130a-hrhc.magicrc"
+      },
+      "requireDistinctCornerDecks": true,
+      "expectedByCorner": {
+        "lrlc": {
+          "expectedGroundCapF": 3.3964e-15,
+          "expectedTotalCapacitanceF": 3.3964e-15
+        },
+        "nom": {
+          "expectedGroundCapF": 4.2008e-15,
+          "expectedTotalCapacitanceF": 4.2008e-15
+        },
+        "hrhc": {
+          "expectedGroundCapF": 5.5536e-15,
+          "expectedTotalCapacitanceF": 5.5536e-15
+        }
+      }
     }
   ]
 }
