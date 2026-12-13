@@ -77,23 +77,57 @@ struct NativeMagicGroundCapacitanceCorrelationTests {
         let layoutTechnology = LayoutTechDatabase(units: .defaultUnits, grid: 0.005,
             layers: [.init(id: layer, displayName: "Metal1", gdsLayer: 68, gdsDatatype: 20,
                 color: .init(red: 0.3, green: 0.5, blue: 0.9))], vias: [], layerRules: [])
-        let configuration = try NativePEXConfiguration(layoutTechnology: layoutTechnology,
-            layers: [.init(layerID: layer, electricalName: "M1", isConductive: true)], supplementalPins: [],
-            netBindings: [], electrodeBindings: [], expectedCoordinateUnits: .defaultUnits,
-            maximumCellSpanDatabaseUnits: 1000, calculationLimits: .init(maximumMeshCells: 512))
         func strip(_ y: Double) -> LayoutShape {
             .init(layer: layer, geometry: .rect(.init(origin: .init(x: 0, y: y),
                 size: .init(width: rectangle.length, height: rectangle.width))))
         }
-        var shapes = [strip(0)]
-        if let gap = rectangle.gap { shapes.append(strip(rectangle.width + gap)) }
+        var offsets = [0.0]
+        if let gap = rectangle.gap { offsets.append(rectangle.width + gap) }
+        let shapes = offsets.map(strip)
+        let names = offsets.indices.map { "strip\($0)" }
+        // Conductive pins refine capture to half DBU. Preserve the 1 µm mesh span.
+        let scale = try DatabaseUnitScale(
+            databaseUnitsPerMicrometer: layoutTechnology.units.scale.databaseUnitsPerMicrometer * 2
+        )
+        let units = LayoutUnits(scale: scale)
+        let span = try #require(Int32(exactly: scale.databaseUnitsPerMicrometer))
+        let pins = offsets.indices.map { index in
+            NativePEXPinDefinition(cellName: "cap_rectangle", pin: .init(
+                name: names[index],
+                position: .init(x: 0.5, y: offsets[index] + rectangle.width / 2),
+                size: .init(width: 1, height: rectangle.width), layer: layer, netID: UUID()
+            ))
+        }
+        let bindings = try pins.indices.map { index in
+            let netID = try #require(pins[index].pin.netID)
+            return NativePEXInputNetBinding(
+                selector: .supplemental(occurrenceIndex: 0, expectedCellName: "cap_rectangle", netID: netID),
+                netName: NetName(names[index])
+            )
+        }
+        let electrodes = try offsets.indices.map { index in
+            let y = offsets[index]
+            let lower = try units.scale.databaseUnits(forMicrometers: y)
+            let upper = try units.scale.databaseUnits(forMicrometers: y + rectangle.width)
+            let begin = try #require(Int32(exactly: lower))
+            let end = try #require(Int32(exactly: upper))
+            return NativePEXElectrodeBinding(
+                pinIndex: index, terminal: .init(netName: NetName(names[index]), nodeName: NodeName(names[index])),
+                faces: [.init(side: .minX, coordinate: 0, begin: begin, end: end)]
+            )
+        }
+        let configuration = try NativePEXConfiguration(layoutTechnology: layoutTechnology,
+            layers: [.init(layerID: layer, electricalName: "M1", isConductive: true)], supplementalPins: pins,
+            netBindings: bindings, electrodeBindings: electrodes, expectedCoordinateUnits: units,
+            maximumCellSpanDatabaseUnits: span, calculationLimits: .init(maximumMeshCells: 512))
         let cell = LayoutCell(name: "cap_rectangle", shapes: shapes)
         let document = LayoutDocument(name: "correlation", cells: [cell], topCellID: cell.id)
         let layoutURL = root.appending(path: "rectangle.gds")
         try MaskDataFormatConverter(tech: layoutTechnology).exportDocument(document, to: layoutURL, format: .gds)
         let layoutID = try artifactID(Data(contentsOf: layoutURL))
         let sourceURL = root.appending(path: "source.spice")
-        try Data(".subckt cap_rectangle\n.ends cap_rectangle\n".utf8).write(to: sourceURL)
+        let ports = names.joined(separator: " ")
+        try Data(".subckt cap_rectangle \(ports)\n.ends cap_rectangle\n".utf8).write(to: sourceURL)
         let configurationURL = root.appending(path: "configuration.json")
         try JSONEncoder().encode(configuration).write(to: configurationURL)
         let nativeInput = try PEXNativeInputReference(configurationURL: configurationURL,
@@ -114,6 +148,9 @@ struct NativeMagicGroundCapacitanceCorrelationTests {
         try #require(oracle.status == .success, "Magic run: \(oracle.cornerResults)")
         let nativeIR = try #require(native.cornerResults.first?.ir)
         let oracleIR = try #require(oracle.cornerResults.first?.ir)
+        let nativePins = nativeIR.nets.flatMap(\.nodes).filter { $0.kind == .pin }
+        #expect(nativePins.map(\.name.value).sorted() == names)
+        #expect(oracleIR.nets.flatMap(\.nodes).allSatisfy { $0.kind != .pin })
         let nativeValue = nativeIR.nets.reduce(0) { $0 + $1.totalGroundCapF }
         let oracleValue = oracleIR.nets.reduce(0) { $0 + $1.totalGroundCapF }
         let rawURL = try #require(oracle.cornerResults.first?.rawOutputURLs.first)

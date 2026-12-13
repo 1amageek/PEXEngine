@@ -35,6 +35,18 @@ flowchart LR
 
 ## Contracts and Invariants
 
+| Raw Magic deck | Canonical result |
+|---|---|
+| Flat or portless top | Existing passive network, no pins |
+| One complete top matching the requested cell when specified | Exact declared endpoints become root pins. Other nodes keep their own identities, including resistively connected subnodes. |
+| Multiple scopes, mixed flat bodies, mismatched boundaries, parameterized headers, duplicate or unrepresented ports | Typed parse failure before IR publication |
+
+SPICE port uniqueness and ambiguity checks ignore case. Keep the extractor's
+exact spelling for endpoint identity. Bind against the existing node inventory
+before reduction, with local storage proportional to the declared ports and
+linear input work. Annotated SPICE retains its separate identity codec.
+MagicSPICEParasiticParserTests owns boundary and flat-input regressions.
+
 SPICE tokens are injective under SPICE case folding. Global node `0` is reserved
 for the configured implicit reference only; explicit canonical nodes named `0`
 or `gnd` remain ordinary scoped nodes. A nonzero reference is an explicit

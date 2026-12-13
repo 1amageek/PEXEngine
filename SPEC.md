@@ -320,6 +320,11 @@ termination implementation.
 - Runtime selects parser dynamically.
 
 ### 11.2 Validation layer
+For Magic extracted SPICE, preserve the top-level terminal declaration independently
+of the source deck. An explicit port must map to one unambiguous parasitic node.
+Flat decks supply no terminal evidence. A malformed or ambiguous extraction boundary
+fails parsing. Compare Magic pins only against the selected source root ports.
+
 After parse:
 - Apply IR invariants.
 - Detect disconnected nodes, duplicate IDs, impossible values.
@@ -592,6 +597,9 @@ Recommended app query surface:
 - Invariant violation fixtures.
 
 ### 17.3 Integration tests
+- Correlate native and Magic ground and coupling capacitances on the same
+  six Sky130 M1 rectangle layouts. Retain the deck-derived tolerances and
+  supply a source terminal with an explicit native contact on each strip.
 - Mock backend full pipeline.
 - Multi-corner partial-failure behavior.
 - Artifact layout and manifest integrity.
@@ -620,4 +628,7 @@ Recommended app query surface:
 - AC-007: A persisted partial/failed run can retry only failed corners from captured inputs and record `resumedFromRunID`.
 - AC-008: Each successful corner emits deterministic SPICE backannotation containing all canonical positive R/C/coupling/L elements.
 - AC-009: Source-netlist connectivity policy produces a structured report with disabled, warning, and strict outcomes.
+- AC-009a: Real Sky130 inverter extraction retains six root pins and the measured
+  RC network. Strict comparison passes the matching six-port source and fails a
+  missing, extra or internal-only terminal. An unlabelled plate stays pinless.
 - AC-010: Backannotation composition validates source ports and inserts the PEX instance within the requested source hierarchy boundary.

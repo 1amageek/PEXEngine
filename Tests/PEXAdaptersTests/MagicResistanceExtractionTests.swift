@@ -56,6 +56,9 @@ struct MagicResistanceExtractionTests {
         let work = try makeDir("rc")
         defer { removeTemporaryItem(work) }
         let ir = try await extract(mode: .rc, work: work)
+        let pins = ir.nets.flatMap(\.nodes).filter { $0.kind == .pin }
+        #expect(pins.count == 6)
+        #expect(Set(pins.map(\.name.value)) == ["VPB", "VNB", "VGND", "VPWR", "A", "Y"])
 
         let resistors = ir.elements.filter { $0.kind == .resistor }
         #expect(!resistors.isEmpty, "extractMode .rc must emit resistors")

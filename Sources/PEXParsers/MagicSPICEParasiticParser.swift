@@ -12,8 +12,8 @@ import PEXCore
 /// A capacitor whose second node is the substrate/global-ground node becomes a
 /// grounded `capacitor` (nodeB == nil); a capacitor between two signal nets
 /// becomes a `coupling` element. Device lines (`X`/`M`/...) and directives are
-/// ignored — only parasitics are lowered. Each distinct signal node is its own
-/// single-node net, which satisfies `ParasiticIRValidator`'s membership rules.
+/// ignored except for the explicit top port boundary. Resistively connected
+/// nodes share a net while each declared endpoint retains its own pin identity.
 public struct MagicSPICEParasiticParser: PEXParsing {
 
     public let format: PEXOutputFormat = .spice
@@ -103,12 +103,87 @@ public struct MagicSPICEParasiticParser: PEXParsing {
     private func parseRecords(source: String, context: PEXParseContext) throws -> MagicSPICERecords {
         let options = context.options
         var records = MagicSPICERecords()
-        for rawLine in source.split(whereSeparator: \.isNewline) {
+        var body = source.split(whereSeparator: \.isNewline)[...]
+        records.ports = try consumeTopBoundary(&body, context: context)
+        for rawLine in body {
             if let line = try parseElementLine(String(rawLine), context: context) {
                 append(line, to: &records, options: options)
             }
         }
+        if !records.ports.isEmpty {
+            var unmatched = records.ports
+            for node in records.connectivity.nodeOrder {
+                let key = node.lowercased()
+                guard records.ports[key] != nil else { continue }
+                guard unmatched.removeValue(forKey: key) == node else {
+                    throw PEXError.parseFailed(cornerID: context.cornerID, message: "Ambiguous Magic port spelling '\(node)'")
+                }
+            }
+            if let missing = unmatched.values.min() {
+                throw PEXError.parseFailed(cornerID: context.cornerID, message: "Magic port '\(missing)' has no passive endpoint")
+            }
+        }
         return records
+    }
+
+    /// Borrow the body of one extracted top. A flat deck has no port evidence.
+    private func consumeTopBoundary(
+        _ body: inout ArraySlice<Substring>, context: PEXParseContext
+    ) throws -> [String: String] {
+        func content(_ line: Substring) -> Substring { line.drop(while: \.isWhitespace) }
+        func trivia(_ line: Substring) -> Bool {
+            let text = content(line)
+            return text.isEmpty || text.first == "*"
+        }
+        func directive(_ line: Substring) -> String {
+            let text = content(line)
+            guard text.first == "." else { return "" }
+            return text.prefix { !$0.isWhitespace }.lowercased()
+        }
+        func failure(_ message: String) -> PEXError {
+            PEXError.parseFailed(cornerID: context.cornerID, message: message)
+        }
+        while let first = body.first, trivia(first) { body.removeFirst() }
+        while let last = body.last, trivia(last) { body.removeLast() }
+        if let last = body.last, content(last).trimmingCharacters(in: .whitespaces).lowercased() == ".end" {
+            body.removeLast()
+            while let last = body.last, trivia(last) { body.removeLast() }
+        }
+        var ports: [String: String] = [:]
+        if let first = body.first, directive(first) == ".subckt" {
+            let header = body.removeFirst().split(whereSeparator: \.isWhitespace)
+            guard header.count >= 2, let last = body.last, directive(last) == ".ends" else {
+                throw failure("Incomplete Magic top subcircuit")
+            }
+            let cell = header[1].lowercased()
+            let end = body.removeLast().split(whereSeparator: \.isWhitespace)
+            guard (context.topCell?.lowercased() ?? cell) == cell,
+                  end.count == 1 || (end.count == 2 && end[1].lowercased() == cell) else {
+                throw failure("Mismatched Magic top subcircuit '\(header[1])'")
+            }
+            func addPorts(_ names: ArraySlice<Substring>) throws {
+                for name in names {
+                    let key = name.lowercased()
+                    guard key != "params:", !name.contains("="), ports[key] == nil else {
+                        throw failure("Unsupported or duplicate Magic port '\(name)'")
+                    }
+                    ports[key] = String(name)
+                }
+            }
+            try addPorts(header.dropFirst(2))
+            while let next = body.first, content(next).first == "+" {
+                let continuation = content(body.removeFirst()).dropFirst()
+                try addPorts(continuation.split(whereSeparator: \.isWhitespace)[...])
+            }
+        }
+        for line in body {
+            switch directive(line) {
+            case ".subckt", ".ends", ".end":
+                throw failure("Mixed or nested Magic subcircuit boundaries")
+            default: continue
+            }
+        }
+        return ports
     }
 
     private func parseElementLine(_ rawLine: String, context: PEXParseContext) throws -> MagicSPICEElementLine? {
@@ -248,7 +323,8 @@ public struct MagicSPICEParasiticParser: PEXParsing {
             ParasiticNet(
                 name: NetName(name),
                 nodes: nodeOrder.filter { netName($0) == name }.map {
-                    ParasiticNode(name: NodeName($0), kind: .internal, instancePath: nil, coordinate: nil)
+                    let isPort = !records.ports.isEmpty && records.ports[$0.lowercased()] == $0
+                    return ParasiticNode(name: NodeName($0), kind: isPort ? .pin : .internal, instancePath: nil, coordinate: nil)
                 },
                 totalGroundCapF: groundCap[name] ?? 0,
                 totalCouplingCapF: couplingCap[name] ?? 0,
@@ -408,6 +484,7 @@ private struct MagicSPICEElementTokens {
 }
 
 private struct MagicSPICERecords {
+    var ports: [String: String] = [:]
     var grounds: [MagicGroundCapRecord] = []
     var couplings: [MagicPairRecord] = []
     var resistors: [MagicPairRecord] = []

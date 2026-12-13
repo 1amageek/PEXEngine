@@ -72,7 +72,9 @@ public struct PEXSourceConnectivityChecker: Sendable {
             if name.hasPrefix(owner + ":") || name.hasPrefix(owner + "/") { return [name] }
             return [owner + ":" + name, owner + "/" + name]
         }
-        let unmatched = pins.filter { candidates($0).isDisjoint(with: index.nodes) }.map { $0.name.value }
+        // Magic's explicit top ports cannot bind to internal or child occurrences.
+        let eligible = ir.metadata["sourceFormat"] == "magic-spice" ? index.required : index.nodes
+        let unmatched = pins.filter { candidates($0).isDisjoint(with: eligible) }.map { $0.name.value }
         let rootPins = Set(pins.filter { $0.instancePath?.value.isEmpty ?? true }.map { normalized($0.name.value) })
         let missing = index.required.subtracting(rootPins).sorted()
         var diagnostics = index.diagnostics

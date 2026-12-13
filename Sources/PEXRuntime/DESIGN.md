@@ -97,6 +97,14 @@ Call-local run/corner state retains immutable input and output values. Artifact 
 Failed canonical admission retains generated evidence and observed identity and publishes a failed corner with no IR. Mixed identities fail whole-run aggregation. Existing bounded process/corner ownership remains unchanged. Cancellation and measured native-image retention are verified by the actual backend owner in subsequent composition work.
 
 ## Verification and Change Impact
+For Magic SPICE, the parser supplies only top-level pins. The source checker
+compares them with the selected root's declared interface. A same-named
+internal wire or nested occurrence cannot satisfy this obligation. Other
+formats retain their occurrence lookup. The existing policy records the report
+before strict rejection. PEXSourceConnectivityTests covers the false match.
+This is terminal identity evidence only. LVS and physical contact verification
+remain separate.
+
 NativePEXAdapterTests verifies default native execution, captured retry after source removal, and required SPEF failure retaining canonical/SPICE/topology evidence. PEXCanonicalExecutionTests proves real public orchestration/persistence/reload dispatch with a fileless in-process contract fixture and failure cases. Existing raw adapter/runtime tests prove raw parsing/evidence paths still execute. Changes to backend result types affect all adapters; native inputs, registration, standard exports, CLI and resume require cumulative integration after their own implementations converge.
 
 The original request executionInputArtifacts are forwarded unchanged to each

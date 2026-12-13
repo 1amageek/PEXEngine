@@ -28,6 +28,7 @@ struct MagicSPICEParasiticParserTests {
 
     private func parse(
         _ spice: String,
+        topCell: String? = nil,
         extractMode: PEXExtractMode = .rc,
         includeCoupling: Bool = true,
         minCapacitanceF: Double? = nil,
@@ -41,7 +42,7 @@ struct MagicSPICEParasiticParserTests {
         try Data(spice.utf8).write(to: file)
         let raw = PEXRawOutput(format: .spice, fileURLs: [file])
         let context = PEXParseContext(
-            cornerID: PEXCornerID("tt"), runID: PEXRunID(), technology: nil,
+            cornerID: PEXCornerID("tt"), runID: PEXRunID(), topCell: topCell, technology: nil,
             options: options(
                 extractMode: extractMode,
                 includeCoupling: includeCoupling,
@@ -50,6 +51,40 @@ struct MagicSPICEParasiticParserTests {
             )
         )
         return try MagicSPICEParasiticParser().parse(raw, context: context)
+    }
+
+    @Test func explicitMagicPortsPreserveOnlyDeclaredEndpoints() throws {
+        let body = "R0 A A.t0 52\nC0 A.t0 Y 2f\nC1 Y VSUBS 1f"
+        let flat = try parse(body, topCell: "inv")
+        let scoped = try parse("* extracted\n.SUBCKT inv A\n+ Y\n\(body)\n.ends INV\n.end", topCell: "inv")
+        #expect(flat.nets.flatMap(\.nodes).allSatisfy { $0.kind == .internal })
+        let nodes = scoped.nets.flatMap(\.nodes)
+        #expect(Set(nodes.filter { $0.kind == .pin }.map(\.name.value)) == ["A", "Y"])
+        #expect(nodes.filter { $0.kind == .internal }.map(\.name.value) == ["A.t0"])
+        #expect(scoped.elements == flat.elements)
+        #expect(ParasiticIRValidator().validate(scoped).isValid)
+    }
+
+    @Test(arguments: [
+        ".subckt other A\nC0 A 0 2f\n.ends",
+        ".subckt inv A\nC0 A 0 2f\n.ends other",
+        ".subckt inv A\nC0 A 0 2f",
+        ".subckt inv A a\nC0 A 0 2f\n.ends",
+        ".subckt inv A\nR0 A a 1\n.ends",
+        ".subckt inv A B\nC0 A 0 2f\n.ends",
+        ".subckt inv A params: k=1\nC0 A 0 2f\n.ends",
+        ".subckt inv A\n.subckt nested A\nC0 A 0 2f\n.ends\n.ends",
+        ".subckt inv A\nC0 A 0 2f\n.ends\n.subckt inv B\nC1 B 0 2f\n.ends",
+        "R1 A Y 1\n.subckt inv A\nC0 A 0 2f\n.ends",
+        ".subckt inv A\nC0 A 0 2f\n.ends\nR1 A Y 1"
+    ])
+    func ambiguousMagicPortsFailParsing(_ deck: String) throws {
+        do {
+            _ = try parse(deck, topCell: "inv")
+            Issue.record("Invalid extraction boundary accepted")
+        } catch let error as PEXError {
+            #expect(error.kind == .parseFailed)
+        }
     }
 
     @Test("A capacitor to the substrate becomes a grounded capacitor with the right value")

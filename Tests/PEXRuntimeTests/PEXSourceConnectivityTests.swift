@@ -318,10 +318,25 @@ struct PEXSourceConnectivityTests {
             ir: pinGraph(["wire", "B"]), topCell: "TOP").isSatisfied)
     }
 
-    private func pinGraph(_ names: [String]) -> ParasiticIR {
+    @Test func magicPortCannotBorrowInternalWire() throws {
+        let root = temporaryDirectory("magic-internal-wire")
+        defer { remove(root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let source = root.appending(path: "source.cir")
+        try Data(".subckt TOP A\nR1 A B 1k\n.ends TOP\n".utf8).write(to: source)
+        let ir = pinGraph(["A", "B"], metadata: ["sourceFormat": "magic-spice"])
+        let report = try PEXSourceConnectivityChecker().check(
+            sourceNetlistURL: source, sourceNetlistFormat: .spice, ir: ir, topCell: "TOP"
+        )
+        #expect(report.status == .failed)
+        #expect(report.unmatchedExtractedPinNodes == ["B"])
+        #expect(report.matchedPinNodeCount == 1)
+    }
+
+    private func pinGraph(_ names: [String], metadata: [String: String] = [:]) -> ParasiticIR {
         .init(version: ParasiticIR.currentVersion, cornerID: "tt", units: .canonical,
             nets: names.map { .init(name: NetName($0), nodes: [.init(name: NodeName($0), kind: .pin, instancePath: nil, coordinate: nil)],
-                totalGroundCapF: 0, totalCouplingCapF: 0, totalResistanceOhm: 0) }, elements: [], metadata: [:])
+                totalGroundCapF: 0, totalCouplingCapF: 0, totalResistanceOhm: 0) }, elements: [], metadata: metadata)
     }
 
     private func temporaryDirectory(_ name: String) -> URL {

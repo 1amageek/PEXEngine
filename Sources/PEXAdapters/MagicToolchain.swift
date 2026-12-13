@@ -90,6 +90,7 @@ public struct MagicToolchain: Sendable {
         ext2spice rthresh 0
         ext2spice extresist on
     }
+    ext2spice subcircuit top on
     ext2spice -o $env(PEX_OUT)
     puts "PEX_DONE"
     quit -noprompt
