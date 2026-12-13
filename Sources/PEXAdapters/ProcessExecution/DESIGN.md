@@ -10,7 +10,7 @@ Convert the existing async PEX cancellation check into the public SignoffToolSup
 | Design | Relationship | Contract Used | Summary | Cautions |
 |---|---|---|---|---|
 | [PEXAdapters](../DESIGN.md) | parent | External backend execution | Shared process call boundary | Native calculation does not use this boundary |
-| [SignoffToolSupport](../../../../SignoffToolSupport/DESIGN.md) | depends on | TimedProcessRunning, control and structured failures | Process lifetime and cleanup owner | Pending cleanup and retained failure bytes remain explicit |
+| [SignoffToolSupport](../../../../../Foundation/SignoffToolSupport/DESIGN.md) | depends on | TimedProcessRunning, control and structured failures | Process lifetime and cleanup owner | Pending cleanup and retained failure bytes remain explicit |
 
 ## Architecture
 ```mermaid

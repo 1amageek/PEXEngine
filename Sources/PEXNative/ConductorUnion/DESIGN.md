@@ -21,7 +21,7 @@ resistance, capacitance, preferred-direction, or terminal-potential policy.
 | [PEXNative](../DESIGN.md) | parent | composition | numerical owner | no old analytical-model fabrication |
 | [Sheet network](../RectilinearSheetNetwork/DESIGN.md) | used by | checked union | finite sheet/cut network | mesh cuts never become physical perimeter |
 | [Ground C](../GroundCapacitance/DESIGN.md) | used by | bands and exposed boundaries | area counted once | geometry independent of provenance and mesh span |
-| [Mask decomposition](../../../../swift-mask-data/Sources/MaskGeometry/RectilinearDecomposition/DESIGN.md) | depends on | bounded rectilinear union | exact integer coverage | source attribution is owned here |
+| [Mask decomposition](../../../../../Foundation/swift-mask-data/Sources/MaskGeometry/RectilinearDecomposition/DESIGN.md) | depends on | bounded rectilinear union | exact integer coverage | source attribution is owned here |
 
 ## Architecture
 

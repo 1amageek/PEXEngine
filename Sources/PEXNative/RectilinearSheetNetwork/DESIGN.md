@@ -31,7 +31,7 @@ is unchanged. Disconnected terminal regions cannot be joined by a net label.
 | [SheetExtraction](../SheetExtraction/DESIGN.md) | coordinates with | Finite half-cell sheet/cut operators | Shared pure conductance arithmetic | Legacy analytical model/composition and rounding order remain unchanged |
 | [ElectrodeConstruction](../ElectrodeConstruction/DESIGN.md) | coordinates with | Existing exposed-face semantics | Separate terminal model | Contact-area Dirichlet does not reinterpret internal faces as exposed |
 | [RoutedRuleExtraction](../RoutedRuleExtraction/DESIGN.md) | used by | Exact source geometry, source IDs and cumulative ledger | Source-bound R/C composition | GroundCapacitance owns the area/boundary law; old per-record C is not a fallback |
-| [MaskGeometry](../../../../swift-mask-data/Sources/MaskGeometry/DESIGN.md) | depends on | Bounded rectilinear union bands | Canonical disjoint integer coverage | Band grouping is not multisource provenance; contributor attribution is separately charged |
+| [MaskGeometry](../../../../../Foundation/swift-mask-data/Sources/MaskGeometry/DESIGN.md) | depends on | Bounded rectilinear union bands | Canonical disjoint integer coverage | Band grouping is not multisource provenance; contributor attribution is separately charged |
 
 ## Architecture
 

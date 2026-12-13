@@ -5,7 +5,7 @@ Updated: 2026-10-01
 Parser, Magic/OpenRCX adapter, correlation, retry, lineage and artifact-verification
 slices are implemented. The default engine registers only external extractors;
 it does not implement standalone native extraction. The active cross-package
-graph is [LSI PROGRESS.md](../PROGRESS.md).
+graph is [LSI PROGRESS.md](../../PROGRESS.md).
 
 ## Remaining tasks
 

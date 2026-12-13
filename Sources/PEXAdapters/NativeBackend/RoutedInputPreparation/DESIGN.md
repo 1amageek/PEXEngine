@@ -21,7 +21,7 @@ Native is the primary numerical backend; external OpenRCX is correlation evidenc
 |---|---|---|---|---|
 | [NativeBackend](../DESIGN.md) | parent | Measured invocation/cancellation/evidence | In-process execution | No external fallback |
 | [NativeInput](../../../PEXCore/NativeInput/DESIGN.md) | depends on | Discriminated exact captured references | Configuration identity | URLs are availability |
-| [LogicDesign codec](../../../../../LogicDesign/Sources/LogicDesignSerialization/Codec/DESIGN.md) | depends on | StructuralVerilogSourceDecoding | Owned flat structural syntax and alias components | Source facts do not grant functional proof authority |
+| [LogicDesign codec](../../../../../../Foundation/LogicDesign/Sources/LogicDesignSerialization/Codec/DESIGN.md) | depends on | StructuralVerilogSourceDecoding | Owned flat structural syntax and alias components | Source facts do not grant functional proof authority |
 | [OpenRCXRules](../../../PEXParsers/OpenRCXRules/DESIGN.md) | depends on | Exact-source compiler/validation | Source tables | No analytical conversion |
 | [GroundCapacitance](../../../PEXNative/GroundCapacitance/DESIGN.md) | depends on | Explicit LEF area/boundary model | No table-fringe fit, qualification or inferred height |
 | [RectilinearSheetNetwork](../../../PEXNative/RectilinearSheetNetwork/DESIGN.md) | depends on | Finite-volume sheet/contact network and mandatory positive caller span | Span is an explicit operational profile requiring separate measurement qualification |

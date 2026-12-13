@@ -12,7 +12,7 @@ PEXExtracting executes through one protocol. An adapter returns either actual ra
 | [PEXCore](../DESIGN.md) | parent | Canonical IR and request values | Public domain boundary | Values do not establish measured execution or process trust |
 | [PEXRuntime](../../PEXRuntime/DESIGN.md) | used by | Admitted output and execution identity | Common corner dispatch and persistence | Runtime must bind producer and exact corner to context |
 | [PEXNative](../../PEXNative/DESIGN.md) | used by | In-process canonical output | Native composition boundary | Registration and measured image provider remain separately owned |
-| [CircuiteFoundation](../../../../CircuiteFoundation/DESIGN.md) | depends on | Producer, digest, invocation, environment | Shared provenance vocabulary | In-process invocation has no executable/arguments/working directory |
+| [CircuiteFoundation](../../../../../Foundation/CircuiteFoundation/DESIGN.md) | depends on | Producer, digest, invocation, environment | Shared provenance vocabulary | In-process invocation has no executable/arguments/working directory |
 
 ## Architecture
 ```mermaid

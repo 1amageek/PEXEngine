@@ -20,7 +20,7 @@ and independent physical process qualification remain separate gaps.
 
 | Design | Relationship | Contract Used | Summary | Cautions |
 |---|---|---|---|---|
-| [LSI](../DESIGN.md) | parent | Platform ownership and evidence | Native extraction owner | External completion is not native completion |
+| [LSI](../../DESIGN.md) | parent | Platform ownership and evidence | Native extraction owner | External completion is not native completion |
 | [PEXCore](Sources/PEXCore/DESIGN.md) | child | Typed request, technology and electrical values | Public extraction inputs | Native model admission is mandatory |
 | [PEXNative](Sources/PEXNative/DESIGN.md) | child | Bounded native numeric graph | Layout-backed calculation | Run composition and process qualification remain separate |
 | [PEXAdapters](Sources/PEXAdapters/DESIGN.md) | child | Concrete backend execution | Native/external composition | Process trust remains independent |
@@ -28,9 +28,9 @@ and independent physical process qualification remain separate gaps.
 | [PEXCLICore](Sources/PEXCLICore/DESIGN.md) | child | Explicit native CLI input and corners | Developer operation | Typed reference URLs must be local |
 | [PEXRuntime](Sources/PEXRuntime/DESIGN.md) | child | Shared bounded native reference loading, typed config mapping, captured execution and output dispatch | Config intake and run lifecycle | Referenced URLs retain Core meaning; physical process qualification remains independent |
 | [PEXPersistence](Sources/PEXPersistence/DESIGN.md) | child | Immutable input/output capture and reload | Run artifact owner | Integrity does not qualify process physics |
-| [CircuiteFoundation](../CircuiteFoundation/DESIGN.md) | depends on | ArtifactID, evidence, provenance | Shared content identity | Identity is separate from availability |
-| [LogicDesign codec](../LogicDesign/Sources/LogicDesignSerialization/Codec/DESIGN.md) | depends on | StructuralVerilogSourceDecoding | Exact flat structural source facts for routed DEF joining | No canonical functional sidecar or pin-role inference |
-| [ToolQualification](../ToolQualification/DESIGN.md) | used by | Raw measured observations | Independent trust decision | PEX does not self-qualify a process |
+| [CircuiteFoundation](../../Foundation/CircuiteFoundation/DESIGN.md) | depends on | ArtifactID, evidence, provenance | Shared content identity | Identity is separate from availability |
+| [LogicDesign codec](../../Foundation/LogicDesign/Sources/LogicDesignSerialization/Codec/DESIGN.md) | depends on | StructuralVerilogSourceDecoding | Exact flat structural source facts for routed DEF joining | No canonical functional sidecar or pin-role inference |
+| [ToolQualification](../../Foundation/ToolQualification/DESIGN.md) | used by | Raw measured observations | Independent trust decision | PEX does not self-qualify a process |
 
 ## Purpose and Scope
 
