@@ -24,6 +24,7 @@ extension NativeRoutedPEXStandardGeometry {
             }
         }
         var expected: [SourceTerminal: String] = [:]
+        var supplies: [SourceTerminal: (net: String, use: DEFSpecialNet.NetUse)] = [:]
         var instances = Set<String>()
         for instance in structural.instances {
             try budget.visit(isCancelled: isCancelled); try budget.record()
@@ -32,9 +33,33 @@ extension NativeRoutedPEXStandardGeometry {
                 throw .sourceMismatch("Structural instance/master identity differs from DEF and LEF")
             }
             var signalPins = Set<String>()
-            for pin in master.definition.pins where pin.use != .power && pin.use != .ground {
-                try budget.visit(isCancelled: isCancelled); try budget.record()
+            for pin in master.definition.pins {
+                try budget.visit(isCancelled: isCancelled)
+                guard pin.use != .power && pin.use != .ground else { continue }
+                try budget.record()
                 guard signalPins.insert(pin.name).inserted else { throw .sourceMismatch("Duplicate LEF signal pin") }
+            }
+            if signalPins.isEmpty {
+                guard !instance.connections.isEmpty, instance.connections.count == master.definition.pins.count else {
+                    throw .sourceMismatch("Supply-only instance requires the complete LEF pin inventory")
+                }
+                var roles: [String: DEFSpecialNet.NetUse] = [:]
+                for pin in master.definition.pins {
+                    try budget.visit(isCancelled: isCancelled); try budget.record()
+                    let use: DEFSpecialNet.NetUse = pin.use == .power ? .power : .ground
+                    guard roles.updateValue(use, forKey: pin.name) == nil else {
+                        throw .sourceMismatch("Duplicate LEF supply pin")
+                    }
+                }
+                for pin in instance.connections {
+                    try budget.visit(isCancelled: isCancelled); try budget.record()
+                    guard let use = roles.removeValue(forKey: pin.pinName) else {
+                        throw .sourceMismatch("Foreign or duplicate structural supply pin")
+                    }
+                    let terminal = SourceTerminal(instance: instance.name, pin: pin.pinName)
+                    supplies[terminal] = (pin.canonicalNetName, use)
+                }
+                continue
             }
             guard instance.connections.count == signalPins.count else {
                 throw .sourceMismatch("Structural named pins do not cover the exact LEF signal-pin inventory")
@@ -80,7 +105,27 @@ extension NativeRoutedPEXStandardGeometry {
         var observations: [NativeRoutedPEXSourceJoinEvidence.Net] = []
         for (name, use, connections) in defNets {
             try budget.visit(isCancelled: isCancelled)
-            guard use != .power && use != .ground else { continue }
+            if use == .power || use == .ground {
+                guard !supplies.isEmpty else { continue }
+                var joined = false
+                for connection in connections {
+                    try budget.visit(isCancelled: isCancelled)
+                    guard connection.componentName != "PIN" else { continue }
+                    let terminal = SourceTerminal(instance: connection.componentName, pin: connection.pinName)
+                    guard let supply = supplies.removeValue(forKey: terminal) else { continue }
+                    guard supply.use == use, supply.net == canonicalNames[name] else {
+                        throw .sourceMismatch("Supply-only pin net or role differs from DEF")
+                    }
+                    if !joined {
+                        try budget.record()
+                        guard claimed.insert(supply.net).inserted else {
+                            throw .sourceMismatch("DEF supply net shares one source alias component")
+                        }
+                        joined = true
+                    }
+                }
+                continue
+            }
             guard let canonical = canonicalNames[name], claimed.insert(canonical).inserted else {
                 throw .sourceMismatch("DEF signal net is foreign or partitions one source alias component")
             }
@@ -96,6 +141,9 @@ extension NativeRoutedPEXStandardGeometry {
                 names.append(try terminalName(connection))
             }
             observations.append(.init(defNetName: name, canonicalSourceNetName: canonical, terminalNames: names))
+        }
+        guard supplies.isEmpty else {
+            throw .sourceMismatch("Saved DEF omits structural supply-only terminals")
         }
         guard seen.count == expected.count else {
             throw .sourceMismatch("Saved DEF omits structural source signal terminals")

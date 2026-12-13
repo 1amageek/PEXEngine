@@ -231,6 +231,20 @@ component. PG/reference roles remain derived from actual LEF/DEF USE, independen
 of functional source connectivity. Missing, foreign, rewired or extra source/DEF
 signal terminals fail; unused declared source nets alone do not fabricate geometry.
 
+| LEF master inventory | Required structural and DEF correspondence | Signal observations |
+|---|---|---|
+| At least one non-PG pin | Existing exact signal inventory and canonical net join | All signal terminals |
+| Nonempty POWER/GROUND pins only | Every named pin exactly once in both sources, identical canonical net, exact LEF and DEF USE agreement | Count the instance, keep reference terminals out of the signal list |
+
+For the second row, explicit DEF connections are required. One source alias
+component cannot represent multiple reference nets or span signal and reference
+roles. A missing pin, foreign pin, role swap or unverified wildcard fails closed.
+The call-local join consumes each required reference terminal once under
+the existing visit and record limits. It retains no extra state after preparation.
+The source references and instance count cover these cells in replay. This
+extension leaves the existing signal path, geometry, numerical law, cancellation
+and evidence format unchanged. It does not certify electrical continuity of rails.
+
 The public preparation cancellation callback is `@Sendable`; lower checkpoints
 observe it and Task cancellation under one immutable call-local control owner. No
 unchecked capture or target-specific weakening is admitted. The source decoder

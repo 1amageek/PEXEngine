@@ -662,3 +662,8 @@ Recommended app query surface:
   RC network. Strict comparison passes the matching six-port source and fails a
   missing, extra or internal-only terminal. An unlabelled plate stays pinless.
 - AC-010: Backannotation composition validates source ports and inserts the PEX instance within the requested source hierarchy boundary.
+- AC-011: Routed source preparation accepts explicitly connected supply-only
+  instances under the [structural join](Sources/PEXAdapters/NativeBackend/RoutedInputPreparation/DESIGN.md#structural-source-join-and-decoder-resource-boundary).
+  Check a complete match, missing and rewired pins, swapped rail roles,
+  alias collisions and unchanged signal observations through the public preparer.
+  Recheck actual routed extraction and retained evidence across RC corners.

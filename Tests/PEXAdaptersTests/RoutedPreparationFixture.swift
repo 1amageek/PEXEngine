@@ -26,7 +26,7 @@ struct RoutedPreparationFixture {
     let additionalCalibrations: [PEXCalibrationInput]
 
     init(viaOnly: Bool = false, orientation: String = "N", endpointX: Int = 2300, endpointY: Int = 2400,
-         defOverride: String? = nil, fullTechOverride: String? = nil,
+         defOverride: String? = nil, fullTechOverride: String? = nil, additionalMacro: String = "",
          extraCorner: Bool = false, allCorners: Bool = false, netlistOverride: String? = nil, limits: NativeRoutedPEXPreparationLimits? = nil) throws {
         root = FileManager.default.temporaryDirectory.appending(path: "routed-source-preparation-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -79,7 +79,7 @@ struct RoutedPreparationFixture {
             END
           END A
         END CELL
-        END LIBRARY
+        \(additionalMacro)END LIBRARY
         """.utf8), at: cellURL, kind: "cell-library")
         rules = try save(ruleFixture, at: rulesURL, kind: "original-rc-rules")
         corner = .init(cornerID: "nominal", selection: .init(processName: "source-fixture", corner: .nominal,
