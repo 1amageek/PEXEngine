@@ -8,6 +8,12 @@ public struct PEXConfigMapper: Sendable {
         self.nativeInputLoader = nativeInputLoader
     }
 
+    package static func validateExtractionMode(_ mode: PEXExtractMode, backendID: String) throws {
+        guard mode == .rc || (mode == .cOnly && backendID == "magic") else {
+            throw PEXError.invalidInput("Unsupported project extraction mode '\(mode)' for backend '\(backendID)'")
+        }
+    }
+
     public func mapToRunRequest(
         config: PEXProjectConfig,
         configFileURL: URL
@@ -41,8 +47,10 @@ public struct PEXConfigMapper: Sendable {
 
         let corners = config.normalizedCorners.map { PEXCorner(id: $0) }
 
+        let backendID = try Self.requiredBackendID(config.backendID)
+        try Self.validateExtractionMode(config.options.extractMode, backendID: backendID)
         let options = PEXRunOptions(
-            extractMode: .rc,
+            extractMode: config.options.extractMode,
             includeCouplingCaps: config.options.includeCouplingCaps,
             minCapacitanceF: config.options.minCapacitanceF,
             minResistanceOhm: config.options.minResistanceOhm,
@@ -53,7 +61,6 @@ public struct PEXConfigMapper: Sendable {
             sourceConnectivityPolicy: config.options.sourceConnectivityPolicy
         )
 
-        let backendID = try Self.requiredBackendID(config.backendID)
         let nativeInputURL = try config.inputs.nativeInput.map { path in
             guard !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw PEXError.invalidInput("Configuration inputs.nativeInput must not be empty")

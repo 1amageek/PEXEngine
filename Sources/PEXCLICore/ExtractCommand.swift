@@ -157,6 +157,7 @@ public struct ExtractCommand: Sendable {
         public let backendID: String
         public let corners: [String]
         public let maxJobs: Int?
+        public let extractMode: PEXExtractMode
         public let includeCoupling: Bool?
         public let minCapF: Double?
         public let minResOhm: Double?
@@ -170,6 +171,9 @@ public struct ExtractCommand: Sendable {
     public init(arguments: [String]) throws {
         let parsed = try ExtractCommandArguments(arguments: arguments)
         if let configPath = parsed.configPath {
+            guard parsed.extractMode == nil else {
+                throw PEXError.invalidInput("Use options.extractMode in the config file instead of --extract-mode")
+            }
             self.configURL = URL(filePath: configPath)
             self.directParams = nil
         } else if let directParams = try parsed.makeDirectParams() {
@@ -273,6 +277,9 @@ public struct ExtractCommand: Sendable {
         let baseDir = configURL.deletingLastPathComponent()
         let topCell = try config.string(forKey: "topCell", default: "TOP")
         let backendID = try Self.requiredBackendID(config.string(forKey: "backendID"), source: "config backendID")
+        let configuredMode = try config.string(forKey: "options.extractMode", default: PEXExtractMode.rc.rawValue)
+        let mode = try Self.parseExtractionMode(configuredMode)
+        try PEXConfigMapper.validateExtractionMode(mode, backendID: backendID)
         let executablePath = try config.string(forKey: "executablePath").map {
             Self.resolveURL($0, relativeTo: baseDir).path(percentEncoded: false)
         }
@@ -309,6 +316,7 @@ public struct ExtractCommand: Sendable {
             ),
             options: try Self.configuredOptions(
                 from: config,
+                extractMode: mode,
                 strictOverride: strictValidationOverride,
                 sourceConnectivityOverride: sourceConnectivityPolicyOverride
             ),
@@ -430,8 +438,16 @@ public struct ExtractCommand: Sendable {
         return trimmed
     }
 
+    fileprivate static func parseExtractionMode(_ value: String) throws -> PEXExtractMode {
+        guard let mode = PEXExtractMode(rawValue: value) else {
+            throw PEXError.invalidInput("Unknown extraction mode '\(value)'. Expected rc or c_only")
+        }
+        return mode
+    }
+
     private static func configuredOptions(
         from config: ConfigReader,
+        extractMode: PEXExtractMode,
         strictOverride: Bool?,
         sourceConnectivityOverride: PEXSourceConnectivityPolicy?
     ) throws -> PEXRunOptions {
@@ -446,7 +462,7 @@ public struct ExtractCommand: Sendable {
         }
         let configuredStrict = try config.bool(forKey: "options.strictValidation", default: true)
         return PEXRunOptions(
-            extractMode: .rc,
+            extractMode: extractMode,
             includeCouplingCaps: try config.bool(forKey: "options.includeCouplingCaps", default: true),
             minCapacitanceF: try config.double(forKey: "options.minCapacitanceF"),
             minResistanceOhm: try config.double(forKey: "options.minResistanceOhm"),
@@ -477,7 +493,7 @@ public struct ExtractCommand: Sendable {
         let corners = try Self.admittedCorners(params.corners, backendID: params.backendID)
 
         let options = PEXRunOptions(
-            extractMode: .rc,
+            extractMode: params.extractMode,
             includeCouplingCaps: params.includeCoupling ?? true,
             minCapacitanceF: params.minCapF,
             minResistanceOhm: params.minResOhm,
@@ -570,6 +586,7 @@ private struct ExtractCommandArguments {
     var nativeInputPath: String?
     var corners: [String] = []
     var maxJobs: Int?
+    var extractMode: PEXExtractMode?
     var includeCoupling: Bool?
     var minCapF: Double?
     var minResOhm: Double?
@@ -595,6 +612,8 @@ private struct ExtractCommandArguments {
     func makeDirectParams() throws -> ExtractCommand.DirectParams? {
         if let layoutPath, let netlistPath, let topCell, let technologyPath {
             let selectedBackendID = try ExtractCommand.requiredBackendID(backendID, source: "--backend")
+            let mode = extractMode ?? .rc
+            try PEXConfigMapper.validateExtractionMode(mode, backendID: selectedBackendID)
             let admittedCorners = try ExtractCommand.admittedCorners(corners.isEmpty ? nil : corners, backendID: selectedBackendID)
             return ExtractCommand.DirectParams(
                 layoutPath: layoutPath,
@@ -606,6 +625,7 @@ private struct ExtractCommandArguments {
                 backendID: selectedBackendID,
                 corners: admittedCorners.map { $0.id.value },
                 maxJobs: maxJobs,
+                extractMode: mode,
                 includeCoupling: includeCoupling,
                 minCapF: minCapF,
                 minResOhm: minResOhm,
@@ -656,6 +676,10 @@ private struct ExtractCommandArguments {
             corners.append(try cursor.requireValue(for: argument, description: "an ID argument"))
         case "--max-jobs":
             maxJobs = try cursor.requirePositiveInt(for: argument)
+        case "--extract-mode":
+            guard extractMode == nil else { throw PEXError.invalidInput("Duplicate --extract-mode") }
+            let value = try cursor.requireValue(for: argument, description: "rc or c_only")
+            extractMode = try ExtractCommand.parseExtractionMode(value)
         case "--include-coupling":
             includeCoupling = true
         case "--min-cap-f":

@@ -4,6 +4,27 @@ import Foundation
 
 @Suite("PEXProjectConfig Tests")
 struct PEXProjectConfigTests {
+    @Test func extractionModeIsExplicitOrDefaultsOnlyWhenAbsent() throws {
+        let config = PEXProjectConfig(backendID: "magic", options: .init(extractMode: .cOnly))
+        let data = try JSONEncoder().encode(config)
+        let restored = try JSONDecoder().decode(PEXProjectConfig.self, from: data)
+        #expect(restored == config)
+        let optionData = try JSONEncoder().encode(config.options)
+        let object = try JSONSerialization.jsonObject(with: optionData)
+        var options = try #require(object as? [String: Any])
+        options.removeValue(forKey: "extractMode")
+        let legacy = try JSONSerialization.data(withJSONObject: options)
+        let decoded = try JSONDecoder().decode(PEXProjectConfig.Options.self, from: legacy)
+        #expect(decoded.extractMode == .rc)
+        for value in [NSNull(), true, "cap"] as [Any] {
+            options["extractMode"] = value
+            let invalid = try JSONSerialization.data(withJSONObject: options)
+            #expect(throws: DecodingError.self) {
+                try JSONDecoder().decode(PEXProjectConfig.Options.self, from: invalid)
+            }
+        }
+    }
+
     @Test func nativeReferencePathSurvivesJSONAndRejectsWrongType() throws {
         let config = PEXProjectConfig(
             backendID: "native",

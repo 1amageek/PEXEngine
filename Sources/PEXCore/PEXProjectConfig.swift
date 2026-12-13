@@ -62,6 +62,7 @@ public struct PEXProjectConfig: Sendable, Codable, Hashable {
     }
 
     public struct Options: Sendable, Codable, Hashable {
+        public var extractMode: PEXExtractMode
         public var includeCouplingCaps: Bool
         public var minCapacitanceF: Double?
         public var minResistanceOhm: Double?
@@ -70,6 +71,7 @@ public struct PEXProjectConfig: Sendable, Codable, Hashable {
         public var sourceConnectivityPolicy: PEXSourceConnectivityPolicy
 
         public init(
+            extractMode: PEXExtractMode = .rc,
             includeCouplingCaps: Bool = true,
             minCapacitanceF: Double? = nil,
             minResistanceOhm: Double? = nil,
@@ -77,6 +79,7 @@ public struct PEXProjectConfig: Sendable, Codable, Hashable {
             strictValidation: Bool = false,
             sourceConnectivityPolicy: PEXSourceConnectivityPolicy = .warn
         ) {
+            self.extractMode = extractMode
             self.includeCouplingCaps = includeCouplingCaps
             self.minCapacitanceF = minCapacitanceF
             self.minResistanceOhm = minResistanceOhm
@@ -86,6 +89,7 @@ public struct PEXProjectConfig: Sendable, Codable, Hashable {
         }
 
         private enum CodingKeys: String, CodingKey {
+            case extractMode
             case includeCouplingCaps
             case minCapacitanceF
             case minResistanceOhm
@@ -96,7 +100,9 @@ public struct PEXProjectConfig: Sendable, Codable, Hashable {
 
         public init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
+            let mode = container.contains(.extractMode) ? try container.decode(PEXExtractMode.self, forKey: .extractMode) : .rc
             self.init(
+                extractMode: mode,
                 includeCouplingCaps: try container.decode(Bool.self, forKey: .includeCouplingCaps),
                 minCapacitanceF: try container.decodeIfPresent(Double.self, forKey: .minCapacitanceF),
                 minResistanceOhm: try container.decodeIfPresent(Double.self, forKey: .minResistanceOhm),

@@ -34,6 +34,11 @@ flowchart TD
 
 ## Contracts and Invariants
 
+`PEXConfigMapper` owns stateless project mode admission for typed and CLI
+requests. Forward RC for existing backends and allow capacitance alone for
+Magic. Reject every other pairing with invalid input. The raw adapter API
+is unchanged. Check the selected request and refusals in `PEXRuntimeTests`.
+
 Routed-native intake follows the discriminated source-law contract at
 [NativeInput](../PEXCore/NativeInput/DESIGN.md) and host composition at
 [RoutedInputPreparation](../PEXAdapters/NativeBackend/RoutedInputPreparation/DESIGN.md).

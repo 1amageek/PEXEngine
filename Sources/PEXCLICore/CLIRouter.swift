@@ -131,6 +131,7 @@ public enum CLIRouter {
             --native-input <path> Native input reference JSON (direct/config override)
             --corner <id>         Corner ID (repeatable; required for native)
             --max-jobs <n>        Max parallel jobs
+            --extract-mode <mode> Direct mode: rc (default) or c_only (Magic). Config uses options.extractMode.
             --include-coupling    Include coupling capacitances
             --min-cap-f <val>     Minimum capacitance threshold (F)
             --min-res-ohm <val>   Minimum resistance threshold (Ohm)

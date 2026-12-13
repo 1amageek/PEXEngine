@@ -399,6 +399,10 @@ Required options:
 
 Optional:
 - `--max-jobs <n>`
+- `--extract-mode rc|c_only` in direct mode. In configuration mode use
+  `options.extractMode`. Omission retains RC. Only Magic accepts capacitance
+  alone. Reject duplicate selectors, mixing the flag with a config file,
+  invalid types and unsupported modes before backend execution.
 - `--include-coupling`
 - `--min-cap-f <value>`
 - `--min-res-ohm <value>`
@@ -408,6 +412,12 @@ Optional:
 Output:
 - human summary to stdout,
 - `--json` emits structured `PEXRunResult` summary object.
+
+The version-1 typed configuration, CLI and retained request must agree on
+the extraction mode. Verify against the same coupled, ported GDS and Magic
+deck. In capacitance mode the ground values must agree with the extracted
+node capacitances, coupling must remain separate and extresist must be off.
+The RC run retains its own independently observed output.
 
 ### 13.4 `parse` command
 Purpose: parse raw backend output to canonical IR.

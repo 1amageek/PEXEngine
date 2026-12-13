@@ -32,6 +32,11 @@ flowchart LR
 
 ## Contracts and Invariants
 
+`PEXProjectConfig.Options.extractMode` stores the existing `PEXExtractMode`
+value. An absent field in a version-1 document means RC. Invalid or null
+values fail decoding. `PEXProjectConfigTests` checks compatibility and
+round trips. The value belongs to the configuration and has no shared state.
+
 `PEXProjectConfig` owns the version-1 persisted project input paths shared by
 Studio and the CLI. `InputPaths.nativeInput` is an optional native reference
 document path. Codable preserves the supplied path; Runtime resolves it against

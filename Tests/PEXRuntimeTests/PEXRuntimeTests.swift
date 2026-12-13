@@ -10,6 +10,20 @@ import PEXTestSupport
 
 @Suite("PEXRuntime Tests")
 struct PEXRuntimeTests {
+    @Test func configMapperAdmitsOnlySupportedProjectModes() throws {
+        let url = URL(filePath: "/tmp/project/pex-config.json")
+        let mapper = PEXConfigMapper()
+        let config = PEXProjectConfig(backendID: "magic", options: .init(extractMode: .cOnly))
+        let request = try mapper.mapToRunRequest(config: config, configFileURL: url)
+        #expect(request.options.extractMode == .cOnly)
+        for (backend, mode) in [("magic", PEXExtractMode.rOnly), ("openrcx", .cOnly), ("native", .cOnly)] {
+            let unsupported = PEXProjectConfig(backendID: backend, options: .init(extractMode: mode))
+            #expect(throws: PEXError.self) {
+                try mapper.mapToRunRequest(config: unsupported, configFileURL: url)
+            }
+        }
+    }
+
     @Test func configMapperRejectsMissingDeclaredNativeReference() throws {
         let data = Data(#"{"version":1,"enabled":true,"topCell":"TOP","backendID":"native","corners":["tt"],"inputs":{"layout":"top.gds","netlist":"top.cir","technology":"tech.json","technologyByCorner":{},"nativeInput":"missing-reference.json"},"output":{"workspace":"runs"},"options":{"includeCouplingCaps":true,"maxParallelJobs":1,"strictValidation":true,"sourceConnectivityPolicy":"warn"}}"#.utf8)
         let config = try JSONDecoder().decode(PEXProjectConfig.self, from: data)

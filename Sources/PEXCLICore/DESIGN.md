@@ -28,6 +28,12 @@ flowchart LR
 
 ## Contracts and Invariants
 
+Direct extraction reads one optional `--extract-mode`. A config file owns
+`options.extractMode` exclusively. Both paths use the existing enum and
+Runtime's project admission before extraction. `PEXCLITests` checks missing,
+explicit, ambiguous and malformed selectors. A retained request records
+the selected mode so RC evidence cannot stand in for a capacitance run.
+
 The routed-native additive kind uses the existing `--native-input` /
 `inputs.nativeInput` path and
 [NativeInputLoading](../PEXRuntime/NativeInputLoading/DESIGN.md) admission. Its

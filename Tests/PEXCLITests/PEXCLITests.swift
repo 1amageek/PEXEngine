@@ -7,6 +7,42 @@ import PEXTestSupport
 
 @Suite("PEXCLI Tests")
 struct PEXCLITests {
+    @Test func directExtractionPreservesModeAndRefusesAmbiguousRequests() throws {
+        let inputs = ["--layout", "mask.gds", "--netlist", "top.cir", "--technology", "tech.json", "--top-cell", "TOP"]
+        let magic = inputs + ["--backend", "magic"]
+        for (flags, mode) in [([], PEXExtractMode.rc), (["--extract-mode", "rc"], .rc), (["--extract-mode", "c_only"], .cOnly)] {
+            let command = try ExtractCommand(arguments: magic + flags)
+            let params = try #require(command.directParams)
+            let request = try command.buildRequestFromDirectParams(params)
+            #expect(request.options.extractMode == mode)
+        }
+        for arguments in [
+            magic + ["--extract-mode"],
+            magic + ["--extract-mode", "c"],
+            magic + ["--extract-mode", "r_only"],
+            magic + ["--extract-mode", "rc", "--extract-mode", "c_only"],
+            inputs + ["--backend", "openrcx", "--extract-mode", "c_only"],
+            ["--config", "project.json", "--extract-mode", "rc"],
+        ] {
+            #expect(throws: PEXError.self) { try ExtractCommand(arguments: arguments) }
+        }
+    }
+
+    @Test func configuredExtractionPreservesModeAndRejectsMalformedValues() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let command = try ExtractCommand(arguments: ["--config", file.path(percentEncoded: false)])
+        let data = Data(#"{"backendID":"magic","options":{"extractMode":"c_only"}}"#.utf8)
+        try data.write(to: file, options: .withoutOverwriting)
+        let request = try await command.buildRequestFromConfigFile(file)
+        #expect(request.options.extractMode == .cOnly)
+        for invalid in ["null", "true", #""invalid""#, #""r_only""#] {
+            let json = #"{"backendID":"magic","options":{"extractMode":\#(invalid)}}"#
+            try Data(json.utf8).write(to: file)
+            await #expect(throws: PEXError.self) { try await command.buildRequestFromConfigFile(file) }
+        }
+        try FileManager.default.removeItem(at: file)
+    }
+
     @Test func backannotateCommandParsesRequiredPaths() throws {
         let command = try BackannotateCommand(arguments: [
             "--netlist", "/tmp/source.sp",
