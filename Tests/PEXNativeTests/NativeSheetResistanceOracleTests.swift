@@ -56,6 +56,22 @@ struct NativeSheetResistanceOracleTests {
         try evidence.finish()
     }
 
+    @Test func cancellationClosesOracleWithoutPublishingResults() async throws {
+        let evidence = try await Evidence.open("cancelled")
+        let child = try evidence.child("sleep")
+        let sleeper = Evidence(root: child.root, executable: URL(fileURLWithPath: "/bin/sleep"))
+        let task = Task { try await sleeper.run(arguments: ["30"], label: "cancel") }
+        task.cancel()
+        do {
+            _ = try await task.value
+            Issue.record("Cancelled process returned a result")
+        } catch is CancellationError {
+            let failure = try Evidence.readBounded(child.root.appending(path: "cancel.failure.json"))
+            #expect(String(decoding: failure, as: UTF8.self).contains("inconclusive-or-failed"))
+            #expect(!FileManager.default.fileExists(atPath: child.root.appending(path: "cancel.process.json").path))
+        }
+    }
+
     @Test func analyticalRectanglesAcrossRotationAndThreeSpans() async throws {
         let evidence = try await Evidence.open("rectangles")
         for rotated in [false, true] {
@@ -368,7 +384,8 @@ struct NativeSheetResistanceOracleTests {
                     if ContinuousClock.now - started >= .seconds(30) { throw OracleFailure.processTimeout }
                     try await Task.sleep(for: .milliseconds(10))
                 }
-                process.waitUntilExit()
+                // isRunning already observed termination. A second run-loop wait
+                // can block a different executor thread after the last await.
                 try out.close(); outOpen = false
                 try err.close(); errOpen = false
                 try writeJSON(["arguments": arguments, "exitStatus": process.terminationStatus,
@@ -377,7 +394,14 @@ struct NativeSheetResistanceOracleTests {
                 let bytes = try Self.readBounded(outURL)
                 return try #require(String(data: bytes, encoding: .utf8))
             } catch {
-                if process.isRunning { kill(process.processIdentifier, SIGKILL); process.waitUntilExit() }
+                if process.isRunning {
+                    kill(process.processIdentifier, SIGKILL)
+                    let deadline = ContinuousClock.now + .seconds(30)
+                    while process.isRunning && ContinuousClock.now < deadline {
+                        await Task.yield()
+                    }
+                    if process.isRunning { Issue.record("Oracle process did not terminate after SIGKILL") }
+                }
                 do {
                     if outOpen { try out.close() }
                     if errOpen { try err.close() }
