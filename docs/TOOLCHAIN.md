@@ -58,12 +58,32 @@ small resistors, and without selecting the top cell `extresist all` targets the
 empty `(UNNAMED)` cell). The parser groups the resulting resistor sub-nodes
 (`Y`/`Y.n0`/`Y.t0` …) back into one net. `.cOnly` stays capacitance-only.
 
-Multi-corner extraction is **not supported** (`supportsCornerSweep == false`):
-Magic's base `ext2spice` uses a single capacitance table and the open Sky130 PDK
-ships only `sky130A.tech` (no per-corner cap tech), so every corner would yield
-identical parasitics. Real corner spreads require per-corner cap tables that the
-tool/PDK does not provide; the backend reports this honestly rather than emitting
-a scaled approximation.
+The default profile advertises a single extraction table. A request can
+select multiple styles using distinct initialization decks for every corner.
+See [the runtime requirements](../SPEC.md#14-config-schema-json). A selection
+of RC tables does not establish transistor process qualification.
+
+### Terminal resistance diagnostic
+
+Run the separate metal1 check with an unused output directory. It requires
+a compatible Sky130A installation, Magic, a POSIX shell, awk and timeout.
+Set `PDK_ROOT` to the directory containing `sky130A` and `MAGIC_BIN` to the
+absolute Magic executable path. The defaults use the local installations
+under the home directory.
+
+```sh
+sh validation/magic-resistance.sh /path/to/new-results
+```
+
+The check selects one end of each conductor for extraction. Selecting both
+names can emit the same physical branch twice. Inspect each style's
+`terminal.res.ext`, `terminal.spice` and `magic.log` on failure.
+Magic 8.3.652 at `d9e6c78` produced 12.5 ohms in the nominal raw network
+and 12.5005 ohms in SPICE for the 100-square strip. The input conversion in
+`extflat/EFread.c` adds half a milliohm before storing a floating-point
+resistance. The diagnostic rejects that drift even if a whole-cell total
+passes its tolerance. Keep the original values and verify the actual
+exporter before using its SPICE resistances as a reference.
 
 ## Verify
 

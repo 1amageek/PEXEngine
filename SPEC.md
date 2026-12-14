@@ -645,6 +645,25 @@ Recommended app query surface:
 - Multi-corner partial-failure behavior.
 - Artifact layout and manifest integrity.
 
+#### Magic terminal resistance export
+
+The opt-in [terminal check](validation/magic-resistance.sh) owns the boundary
+between Magic's distributed resistance extraction and its SPICE export.
+Use two disjoint Sky130A metal1 rectangles with full-width contacts at
+opposite ends. Select each conductor once. Check both endpoint pairs
+individually in the raw resistance network and in SPICE against sheet
+resistance times length divided by width. The 100 by 1 and 20 by 5 µm
+rectangles have 100 and 4 squares. The nominal, high and low sheet
+resistances are 125, 145 and 105 milliohms per square respectively.
+
+Exercise nominal, hrhc, hrlc, lrhc and lrlc separately. Require the selected
+style, the expected raw scale, exactly one positive finite edge per pair
+per format, and absolute errors below 1e-12 ohm in both formats and between
+them. Reject missing tools, failed execution, missing or duplicate edges,
+wrong endpoints and numerical drift. Preserve inputs and observations in a
+fresh caller-selected directory, including failures. This diagnostic does
+not qualify the production driver, certify other geometries or adjust exports.
+
 ### 17.4 CLI tests
 - command parsing,
 - JSON output schema checks,
