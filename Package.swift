@@ -4,12 +4,12 @@ import PackageDescription
 
 let circuiteFoundationDependency: Package.Dependency = .package(
     url: "https://github.com/1amageek/CircuiteFoundation.git",
-    revision: "c952ac5ebe3c21bf0cbd6d6ac239130efd732b3a"
+    exact: "26.1021.1"
 )
 
 let signoffToolSupportDependency: Package.Dependency = .package(
     url: "https://github.com/1amageek/SignoffToolSupport.git",
-    revision: "9cca85eb46bdec65d5c054d43a9f00a892490160"
+    revision: "e15ea6cd60ca1957297aafbba839e51a478d735e"
 )
 
 let package = Package(
@@ -30,11 +30,11 @@ let package = Package(
         circuiteFoundationDependency,
         signoffToolSupportDependency,
         .package(url: "https://github.com/1amageek/LogicDesign.git",
-                 revision: "743bde6540e751b3861099d4bf327cfb3f47cd56"),
+                 revision: "9fbffcb1dfbf37517dfc05aa0f37f53c6a5e7659"),
         .package(url: "https://github.com/1amageek/swift-mask-data.git",
-                 revision: "83c926044838fe12f579bc9d2526a8e55899fa60"),
+                 revision: "4d6f160e405707220589ea0fcbf71c959204b610"),
         .package(url: "https://github.com/1amageek/semiconductor-layout.git",
-                 revision: "dff91543bde691909418d87a784ca2412323048b"),
+                 revision: "3dc3e731cdf7135ee6285a36c16e7caafd6cd9bf"),
     ],
     targets: [
         .target(

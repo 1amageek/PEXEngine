@@ -324,6 +324,10 @@ For Magic extracted SPICE, preserve the top-level terminal declaration independe
 of the source deck. An explicit port must map to one unambiguous parasitic node.
 Flat decks supply no terminal evidence. A malformed or ambiguous extraction boundary
 fails parsing. Compare Magic pins only against the selected source root ports.
+The controlled and ordinary entry points must agree on the raw terminal boundary.
+Charge header parsing, case folding and port lookup to the existing per-call
+budget before publication. A refused call must preserve the refusal and refund
+its reservations. Generated identity records continue through their own decoder.
 
 After parse:
 - Apply IR invariants.

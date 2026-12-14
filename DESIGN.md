@@ -193,7 +193,63 @@ undeclared transitive includes or arbitrary files read by an external tool.
 
 ## Verification and Change Impact
 
+### Historical public source prerequisite adoption
+
+The source prerequisite retains the complete implementation, tests, resources and
+file modes of `e523c45599c03b971a2643e186ed62994211ffeb`. Its sole Git parent is
+the public `6fdd2e1a6a8183e5e1196455bc8741063111206e`. The later SPICE serialization
+changes in `82c3520eb7ed88fc964f62b5b167543416a21f03` are outside this adoption.
+MIT and retained OpenROAD BSD notices remain unchanged.
+
+| Dependency | Public immutable revision | Contract used |
+|---|---|---|
+| CircuiteFoundation | `5f132c58209123433e0e479e1ea61096e46061ba` | Engine, artifacts, evidence and content identity |
+| SignoffToolSupport | `e15ea6cd60ca1957297aafbba839e51a478d735e` | Bounded process execution and cancellation |
+| LogicDesign | `5e1d3eec838a0add91c617413682d186a5182335` | Owned structural Verilog decoding and source identity |
+| swift-mask-data | `67410f834bdfa8a098c2ec0bfe3675210f658277` | Standard DEF/LEF and exact geometry/units |
+| semiconductor-layout | `8c66b7bd6b44cab884b75ded9788a4ec548a1919` | Original conductor capture, occurrence, pin and electrical-context facts |
+
+The imported LogicDesign and mask-data sources, Signoff sources, and Layout
+sources/tests are identical to their selected original dependency revisions.
+CircuiteFoundation changes are confined to its unused FileSystem product; the
+Engine/artifact/evidence contracts consumed here are unchanged. Fresh public-only
+resolution and affected native API tests establish the compiled composition.
+Existing source-binding, electrode, selected-contact and routed
+preparation/runtime fixtures own that evidence, including original opens/shorts,
+typed admission refusal, cumulative quotas, cancellation and captured retry.
+The adoption changes no extraction law, source format, schema, default limit or
+physical qualification. The fixed Swift 6.4 release public graph passed the
+selected `PEXNativeTests` and `PEXAdaptersTests` builds and 39 focused test
+declarations (45 parameter cases), with no skips. The first all-product discovery
+hit its 360-second build ceiling; the preserved cache then supported bounded
+product-specific continuation. This is not cold-build performance evidence.
+No CLI execution or new process calibration is inferred from those tests.
+
 Exact dependency-floor alignment changes Foundation and Layout selectors, including Layout's transitive Mask revision, while retaining PEX source/tests, native geometry and RC profiles, configuration and artifact schemas. The causal compatibility boundary reuses the existing [NativeBackend](Sources/PEXAdapters/NativeBackend/DESIGN.md) public GDSII/OASIS analytical RC/reload, lower-budget no-IR refusal and actual same-executable captured retry proofs. Prior source-grid, unsupported-geometry and unchanged behavior evidence remains valid; this alignment adds no physical qualification.
+
+### Historical Stable Successor Dependency Floor (26.1021.0)
+
+This successor starts from sole public parent
+`b1bbf83af9218590ff47bb6c8c31482a1dd03bb0`, which already includes the qualified
+exact binary64 SPICE round trips and controlled standard parasitic I/O. It changes
+only dependency selectors and their documentation; implementation, tests,
+resources, licenses and modes remain byte-identical to that parent.
+
+| Dependency | Selected public requirement |
+|---|---|
+| CircuiteFoundation | exact `26.1021.0` |
+| SignoffToolSupport | `e15ea6cd60ca1957297aafbba839e51a478d735e` |
+| LogicDesign | `e788e555569862a9ed37d34ba3b686bd516cb5cd` |
+| swift-mask-data | `d23f9afd9c049cf06a12e307e4c26b4dd3ad216d` |
+| semiconductor-layout | `11f1b45af482fc391adf7f3d3e81b58c8d3d8c3f` |
+
+The matching Layout successor is published. Fresh canonical HTTPS resolution
+must establish the final graph and supply the qualification-only lock; this
+parent does not track a lock. The affected public
+parsing/writing composition is checked by the existing five-suite, 38-declaration,
+62-case PEXParsers profile. Existing native numerical and actual 21,437-passive
+source evidence is reused only with its unchanged premises. This dependency
+adoption supplies no new extraction, whole-candidate, Flow or history authority.
 
 Electrical model admission changes affect inline/JSON resolution, direct native model
 selection and request identity. The local suites in the Core child establish those
@@ -214,3 +270,33 @@ resolver are immutable actor-owned properties; capture/profile/hash values
 are immutable `Sendable` values and all intermediate mutation is call-local.
 No target-dependent synchronization branch is introduced. Verification is
 macOS native; no WASM or Embedded runtime result is inferred.
+
+## Foundation 26.1021.1 Metadata Successor
+
+This successor starts from public parent
+`82193e72bdaee88b60f4f5f6c16baa083c1c6ec8`. All 502 nonmetadata tracked
+entries, including production, tests, resources, licenses and modes, remain
+unchanged. Only this design, README and the existing dependency selectors change.
+No dependency, numerical law, API, artifact schema, quota or cancellation behavior
+is added. In particular, this package does not acquire a DRC dependency.
+
+| Dependency | Current public requirement |
+|---|---|
+| CircuiteFoundation | exact `26.1021.1` (`7b5ab9cfcd89eccd04e98fb8355bd8ed4d5596c3`) |
+| SignoffToolSupport | `e15ea6cd60ca1957297aafbba839e51a478d735e` |
+| LogicDesign | `9fbffcb1dfbf37517dfc05aa0f37f53c6a5e7659` |
+| swift-mask-data | `4d6f160e405707220589ea0fcbf71c959204b610` |
+| semiconductor-layout | `3dc3e731cdf7135ee6285a36c16e7caafd6cd9bf` |
+
+Fresh canonical HTTPS resolution establishes the seven-dependency public graph
+without path dependencies, mirrors or edited checkouts. The generated lock stays
+ignored and is retained only with qualification controls, preserving the existing
+repository policy. Publication checks all tracked bytes and modes against the
+public parent, apart from these three metadata paths, and requires review before
+a normal main push.
+
+The prior five-suite, 38-declaration, 62-case PEXParsers evidence retains its
+original Foundation 26.1021.0 graph and finite scope. This metadata qualification
+runs no build or runtime and does not reinterpret prior numerical or actual-model
+evidence as a new-graph execution. The final Physical consumer owns composed
+behavioral qualification on its new public graph.

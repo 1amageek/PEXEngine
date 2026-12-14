@@ -835,17 +835,36 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
             "pex.resistance",
             "pex.rc-network",
         ]))
-        #expect(spec.cases.count >= 4)
+        #expect(spec.cases.count >= 6)
+        var observedCorners = Set<String>()
+        var observedMetrics = Set<String>()
         for caseSpec in spec.cases {
             #expect(caseSpec.coverageTags.contains("pex.physical-value"))
-            #expect(caseSpec.hasExpectedPhysicalBound)
-            #expect(caseSpec.hasToleranceForDeclaredBounds)
+            let corners = try caseSpec.corners ?? [#require(caseSpec.corner)]
+            #expect(!corners.isEmpty && Set(corners).count == corners.count)
+            if let overrides = caseSpec.expectedByCorner {
+                let keys = Set(overrides.keys)
+                #expect(keys.isSubset(of: Set(corners)))
+            }
+            for corner in corners {
+                observedCorners.insert(corner)
+                let bounds = caseSpec.expectedByCorner?[corner]
+                let metrics = [
+                    ("ground", bounds?.expectedGroundCapF ?? caseSpec.expectedGroundCapF, caseSpec.groundCapToleranceF ?? caseSpec.toleranceF),
+                    ("coupling", bounds?.expectedCouplingCapF ?? caseSpec.expectedCouplingCapF, caseSpec.couplingCapToleranceF ?? caseSpec.toleranceF),
+                    ("total", bounds?.expectedTotalCapacitanceF ?? caseSpec.expectedTotalCapacitanceF, caseSpec.totalCapacitanceToleranceF ?? caseSpec.toleranceF),
+                    ("resistance", bounds?.expectedResistanceOhm ?? caseSpec.expectedResistanceOhm, caseSpec.resistanceToleranceOhm)
+                ]
+                #expect(metrics.contains { $0.1 != nil })
+                for (name, value, tolerance) in metrics where value != nil {
+                    observedMetrics.insert(name)
+                    let limit = try #require(tolerance)
+                    #expect(limit.isFinite && limit >= 0)
+                }
+            }
         }
-        #expect(spec.cases.contains { $0.expectedGroundCapF != nil })
-        #expect(spec.cases.contains { $0.expectedCouplingCapF != nil })
-        #expect(spec.cases.contains { $0.expectedTotalCapacitanceF != nil })
-        #expect(spec.cases.contains { $0.expectedResistanceOhm != nil })
-        #expect(Set(spec.cases.map(\.corner)).isSuperset(of: ["tt", "ss"]))
+        #expect(observedMetrics == ["ground", "coupling", "total", "resistance"])
+        #expect(observedCorners.isSuperset(of: ["tt", "ss", "lrlc", "nom", "hrhc"]))
     }
 
     @Test("Physical bounds audit fixture regenerates from retained extractor report")
@@ -1087,8 +1106,17 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
         let requiredCoverageTags: [String]
     }
 
+    private struct CornerBounds: Decodable {
+        let expectedGroundCapF: Double?
+        let expectedCouplingCapF: Double?
+        let expectedTotalCapacitanceF: Double?
+        let expectedResistanceOhm: Double?
+    }
+
     private struct CaseSpec: Decodable {
-        let corner: String
+        let corner: String?
+        let corners: [String]?
+        let expectedByCorner: [String: CornerBounds]?
         let coverageTags: [String]
         let expectedGroundCapF: Double?
         let expectedCouplingCapF: Double?
@@ -1099,29 +1127,6 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
         let totalCapacitanceToleranceF: Double?
         let resistanceToleranceOhm: Double?
         let toleranceF: Double?
-
-        var hasExpectedPhysicalBound: Bool {
-            expectedGroundCapF != nil
-                || expectedCouplingCapF != nil
-                || expectedTotalCapacitanceF != nil
-                || expectedResistanceOhm != nil
-        }
-
-        var hasToleranceForDeclaredBounds: Bool {
-            if expectedGroundCapF != nil && groundCapToleranceF == nil && toleranceF == nil {
-                return false
-            }
-            if expectedCouplingCapF != nil && couplingCapToleranceF == nil && toleranceF == nil {
-                return false
-            }
-            if expectedTotalCapacitanceF != nil && totalCapacitanceToleranceF == nil && toleranceF == nil {
-                return false
-            }
-            if expectedResistanceOhm != nil && resistanceToleranceOhm == nil {
-                return false
-            }
-            return true
-        }
     }
 }
 
