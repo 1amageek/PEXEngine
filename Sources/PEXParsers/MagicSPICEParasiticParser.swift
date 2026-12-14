@@ -677,74 +677,48 @@ public struct MagicSPICEParasiticParser: PEXParsing {
         options.extractMode == .rc
     }
 
-    /// Parses a SPICE-style number with an optional engineering suffix into a
-    /// canonical SI value. Returns nil for an unparseable mantissa or an
-    /// unrecognized suffix (the caller fails loudly rather than mis-scaling).
+    /// Magic and DSPF apply engineering scales before the sole binary64 rounding.
     static func parseSPICEValue(_ token: String) -> Double? {
-        let s = token.trimmingCharacters(in: .whitespaces)
-        guard !s.isEmpty else { return nil }
-
-        var end = s.startIndex
-        var seenDigit = false
-        var i = s.startIndex
-        loop: while i < s.endIndex {
-            let c = s[i]
-            if c.isNumber {
-                seenDigit = true
-                i = s.index(after: i)
-            } else if c == "." || c == "+" || c == "-" {
-                i = s.index(after: i)
-            } else if (c == "e" || c == "E") && seenDigit {
-                var j = s.index(after: i)
-                if j < s.endIndex, s[j] == "+" || s[j] == "-" { j = s.index(after: j) }
-                guard j < s.endIndex, s[j].isNumber else { break loop }
-                i = j
-                while i < s.endIndex, s[i].isNumber { i = s.index(after: i) }
-            } else {
-                break loop
-            }
-            end = i
-        }
-        guard end > s.startIndex else { return nil }
-        guard let mantissa = Double(String(s[s.startIndex..<end])) else { return nil }
-
-        let suffix = String(s[end...]).lowercased()
-        if suffix.isEmpty { return mantissa }
-        let multiplier: Double
-        switch suffix {
-        case "meg": multiplier = 1e6
-        case "t": multiplier = 1e12
-        case "g": multiplier = 1e9
-        case "k": multiplier = 1e3
-        case "m": multiplier = 1e-3
-        case "u": multiplier = 1e-6
-        case "n": multiplier = 1e-9
-        case "p": multiplier = 1e-12
-        case "f": multiplier = 1e-15
-        case "tf": multiplier = 1e12
-        case "gf": multiplier = 1e9
-        case "mf": multiplier = 1e-3
-        case "uf": multiplier = 1e-6
-        case "nf": multiplier = 1e-9
-        case "pf": multiplier = 1e-12
-        case "ff": multiplier = 1e-15
-        default: return nil
-        }
-        return mantissa * multiplier
+        let text = token.trimmingCharacters(in: .whitespaces)
+        let end = numericEnd(text) {}
+        guard end > text.startIndex else { return nil }
+        return scaledValue(text[..<end], suffix: text[end...].lowercased())
     }
 
     static func parseSPICEValue(_ token: String, scope: PEXParserResourceScope) throws -> Double? {
-        try scope.reserve(kind: .temporary, byteCount: UInt64(
-            try PEXParserStorageSize.add(MemoryLayout<String>.stride, token.utf8.count)))
+        let stringSize = MemoryLayout<String>.stride
+        let inputBytes = try PEXParserStorageSize.add(stringSize, token.utf8.count)
+        try scope.reserve(kind: .temporary, byteCount: UInt64(inputBytes))
         try scope.check(UInt64(token.utf8.count))
-        let s = token.trimmingCharacters(in: .whitespaces)
-        guard !s.isEmpty else { return nil }
+        let text = token.trimmingCharacters(in: .whitespaces)
+        let end = try numericEnd(text) { try scope.check() }
+        guard end > text.startIndex else { return nil }
 
+        let suffixView = text[end...]
+        let suffixBytes = try PEXParserStorageSize.add(stringSize, suffixView.utf8.count)
+        try scope.reserve(kind: .temporary, byteCount: UInt64(suffixBytes))
+        let suffix = try PEXParserTextSizing.lowercased(String(suffixView), kind: .temporary, scope: scope)
+        let number = text[..<end]
+        let numberBytes = number.utf8.count
+        let inputSize = try PEXParserStorageSize.add(stringSize, numberBytes)
+        // The combined spelling adds "e" and at most one signed Int. Its decimal
+        // exponent string can coexist with the result until the append completes.
+        let extra = suffix.isEmpty ? 0 : stringSize + 1 + 2 * exponentWidth
+        let scratch = try PEXParserStorageSize.add(inputSize, extra)
+        try scope.check(UInt64(scratch))
+        return try scope.withTemporaryStorage(byteCount: UInt64(scratch)) {
+            scaledValue(number, suffix: suffix)
+        }
+    }
+
+    private static let exponentWidth = 20  // Signed decimal Int64 including its sign.
+
+    private static func numericEnd(_ s: String, checkpoint: () throws -> Void) rethrows -> String.Index {
         var end = s.startIndex
         var seenDigit = false
         var i = s.startIndex
         loop: while i < s.endIndex {
-            try scope.check()
+            try checkpoint()
             let c = s[i]
             if c.isNumber {
                 seenDigit = true
@@ -756,44 +730,56 @@ public struct MagicSPICEParasiticParser: PEXParsing {
                 if j < s.endIndex, s[j] == "+" || s[j] == "-" { j = s.index(after: j) }
                 guard j < s.endIndex, s[j].isNumber else { break loop }
                 i = j
-                while i < s.endIndex, s[i].isNumber { try scope.check(); i = s.index(after: i) }
+                while i < s.endIndex, s[i].isNumber { try checkpoint(); i = s.index(after: i) }
             } else {
                 break loop
             }
             end = i
         }
-        guard end > s.startIndex else { return nil }
-        let mantissaView = s[s.startIndex..<end]
-        try scope.reserve(kind: .temporary, byteCount: UInt64(
-            try PEXParserStorageSize.add(MemoryLayout<String>.stride, mantissaView.utf8.count)))
-        try scope.check(UInt64(mantissaView.utf8.count))
-        guard let mantissa = Double(String(mantissaView)) else { return nil }
-        let suffixView = s[end...]
-        try scope.reserve(kind: .temporary, byteCount: UInt64(
-            try PEXParserStorageSize.add(MemoryLayout<String>.stride, suffixView.utf8.count)))
-        let suffix = try PEXParserTextSizing.lowercased(String(suffixView), kind: .temporary, scope: scope)
-        if suffix.isEmpty { return mantissa }
-        let multiplier: Double
+        return end
+    }
+
+    private static func scaledValue(_ number: Substring, suffix: String) -> Double? {
+        let shift: Int
         switch suffix {
-        case "meg": multiplier = 1e6
-        case "t": multiplier = 1e12
-        case "g": multiplier = 1e9
-        case "k": multiplier = 1e3
-        case "m": multiplier = 1e-3
-        case "u": multiplier = 1e-6
-        case "n": multiplier = 1e-9
-        case "p": multiplier = 1e-12
-        case "f": multiplier = 1e-15
-        case "tf": multiplier = 1e12
-        case "gf": multiplier = 1e9
-        case "mf": multiplier = 1e-3
-        case "uf": multiplier = 1e-6
-        case "nf": multiplier = 1e-9
-        case "pf": multiplier = 1e-12
-        case "ff": multiplier = 1e-15
+        case "": return Double(number)
+        case "t", "tf": shift = 12
+        case "g", "gf": shift = 9
+        case "meg": shift = 6
+        case "k": shift = 3
+        case "m", "mf": shift = -3
+        case "u", "uf": shift = -6
+        case "n", "nf": shift = -9
+        case "p", "pf": shift = -12
+        case "f", "ff": shift = -15
         default: return nil
         }
-        return mantissa * multiplier
+
+        let marker = number.firstIndex { $0 == "e" || $0 == "E" } ?? number.endIndex
+        let exponent: Int
+        if marker == number.endIndex {
+            exponent = shift
+        } else {
+            let digits = number[number.index(after: marker)...]
+            // An exponent beyond Int range cannot move back into binary64 range
+            // with any supported suffix. Still validate the complete spelling.
+            guard let explicit = Int(digits) else { return saturatedValue(number) }
+            let (adjusted, overflow) = explicit.addingReportingOverflow(shift)
+            guard !overflow else { return saturatedValue(number) }
+            exponent = adjusted
+        }
+        let significand = number[..<marker]
+        var decimal = String()
+        decimal.reserveCapacity(significand.utf8.count + 1 + exponentWidth)
+        decimal.append(contentsOf: significand)
+        decimal.append("e")
+        decimal.append(String(exponent))
+        return Double(decimal)
+    }
+
+    private static func saturatedValue(_ number: Substring) -> Double? {
+        guard let value = Double(number), value.isZero || value.isInfinite else { return nil }
+        return value
     }
 }
 

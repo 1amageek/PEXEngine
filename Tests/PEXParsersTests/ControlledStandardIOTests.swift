@@ -203,9 +203,10 @@ struct ControlledStandardIOTests {
         }
     }
 
-    @Test func controlledMagicTopPreservesPortsAndRefundsRefusals() throws {
+    @Test(arguments: ["2f", "0.10587f", "10587e-5f"])
+    func controlledMagicTopPreservesPortsAndRefundsRefusals(_ token: String) throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("magic-top-\(UUID().uuidString).cir")
-        let body = "R1 A A.t0 52\nC0 A.t0 Y 2f\nC1 Y VSUBS 1f"
+        let body = "R1 A A.t0 52\nC0 A.t0 Y \(token)\nC1 Y VSUBS 1f"
         try Data(".subckt TOP A\n+ Y\n\(body)\n.ends top\n.end".utf8).write(to: url)
         defer {
             do { try FileManager.default.removeItem(at: url) }
@@ -219,6 +220,9 @@ struct ControlledStandardIOTests {
             let result = try parser.parse(raw, context: request, control: tracker)
             let plain = try parser.parse(raw, context: request)
             #expect(result.value == plain)
+            let cap = try #require(result.value.elements.first { $0.kind == .coupling })
+            let expected = token == "2f" ? 2e-15 : 1.0587e-16
+            #expect(cap.value.bitPattern == expected.bitPattern)
             let nodes = result.value.nets.flatMap(\.nodes)
             #expect(Set(nodes.filter { $0.kind == .pin }.map(\.name.value)) == ["A", "Y"])
             #expect(tracker.state.temporary == 0)

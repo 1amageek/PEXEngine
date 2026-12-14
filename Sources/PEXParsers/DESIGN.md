@@ -46,6 +46,23 @@ exact spelling for endpoint identity. Bind against the existing node inventory
 before reduction, with local storage proportional to the declared ports and
 linear input work. Annotated SPICE retains its separate identity codec.
 MagicSPICEParasiticParserTests owns boundary and flat-input regressions.
+
+### Numeric input
+
+| Owner | Input and guarantee | Evidence |
+|---|---|---|
+| Magic SPICE parser | Fold the signed integer power of ten into the decimal spelling. Convert once with Swift's binary64 parser. | MagicSPICEParasiticParserTests covers the extracted 0.10587f token, filtering, exponents and suffixes. |
+| Controlled parser | Same conversion with the existing per-operation control. Admit bounded temporary decimal storage, checkpoint lexical work and propagate refusals. | ControlledStandardIOTests checks exact values, parity, quota, cancellation and refunds. |
+| DSPF parser | Direct and resolved tokens share the same decimal conversion. | DSPFPEXParserTests exercises direct and aliased inputs. |
+
+For significand m, explicit decimal exponent e and suffix exponent s,
+(m × 10^e) × 10^s = m × 10^(e+s) before binary rounding. Intermediate
+binary64 overflow and underflow must not affect a representable final value.
+If the exponent cannot fit a signed machine integer, its magnitude exceeds
+the possible digit count of an allocated token by far more than the largest
+suffix shift. Only the validated signed zero or infinity can survive that
+case. No new input vocabulary, output encoding, shared state or change to
+the handling of generated identity records is introduced.
 Both entry points use the same borrowed body slice, spelling checks and node
 classification. Reuse the controlled tokenizer and Unicode sizing operations.
 Charge a call-local dictionary keyed by folded port name and valued by exact

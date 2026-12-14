@@ -329,6 +329,13 @@ Charge header parsing, case folding and port lookup to the existing per-call
 budget before publication. A refused call must preserve the refusal and refund
 its reservations. Generated identity records continue through their own decoder.
 
+Magic extracted SPICE and DSPF numeric tokens use decimal engineering scales.
+Combine the explicit exponent and suffix before rounding to binary64 SI units.
+Apply minimum-value filters to that result. Direct reads, resolved parameter
+values and resource-controlled reads must agree. Preserve the suffix vocabulary,
+signed zero, malformed-token refusal and existing final range validation.
+The controlled path must admit its conversion scratch and work before use.
+
 After parse:
 - Apply IR invariants.
 - Detect disconnected nodes, duplicate IDs, impossible values.

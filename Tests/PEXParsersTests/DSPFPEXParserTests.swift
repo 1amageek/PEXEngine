@@ -297,6 +297,18 @@ struct DSPFPEXParserTests {
         #expect(ParasiticIRValidator().validate(ir).isValid)
     }
 
+    @Test func decimalSuffixInDirectAndAliasedValues() throws {
+        let ir = try parse("""
+        .param cval=0.10587f alias=cval
+        .subckt top Y VSS
+        C1 Y:1 0 {alias}
+        C2 Y:2 0 10587e-5f
+        .ends top
+        """)
+        #expect(ir.elements.count == 2)
+        #expect(ir.elements.allSatisfy { $0.value.bitPattern == Double(1.0587e-16).bitPattern })
+    }
+
     @Test("DSPF .param values substitute simple numeric identifiers with SPICE units")
     func paramValuesSubstituteNumericIdentifiers() throws {
         let ir = try parse("""

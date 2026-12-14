@@ -279,6 +279,33 @@ struct MagicSPICEParasiticParserTests {
         }
     }
 
+    @Test func decimalSuffixRoundsOnceBeforeFiltering() throws {
+        let deck = "C21 Y.n0 VNB 0.10587f **FLOATING\nR1 Y.n0 Y 1"
+        let expected = 1.0587e-16
+        let accepted = try parse(deck, minCapacitanceF: expected)
+        let cap = try #require(accepted.elements.first { $0.kind == .coupling })
+        #expect(cap.value.bitPattern == expected.bitPattern)
+        let rejected = try parse(deck, minCapacitanceF: expected.nextUp)
+        #expect(rejected.elements.count == 1)
+        #expect(rejected.elements.first?.kind == .resistor)
+    }
+
+    @Test func decimalSuffixCombinesExponentsBeforeConversion() throws {
+        let cases: [(String, Double)] = [
+            ("0.10587f", 1.0587e-16), ("+10587E-5fF", 1.0587e-16),
+            ("-0.0e10M", -0.0), ("1e310u", 1e304), ("1e-330T", 1e-318),
+            ("1e-9999999999999999999999G", 0), ("1e9999999999999999999999p", .infinity),
+            ("1e9223372036854775807k", .infinity), ("-1e-9223372036854775808m", -0.0)
+        ]
+        for (input, expected) in cases {
+            let value = try #require(MagicSPICEParasiticParser.parseSPICEValue(input))
+            #expect(value.bitPattern == expected.bitPattern)
+        }
+        for bad in ["1e2e3f", "3.1.2p", ".e2n", "1e+f", "1e-2-k", "5Kf", "e+3u"] {
+            #expect(MagicSPICEParasiticParser.parseSPICEValue(bad) == nil)
+        }
+    }
+
     @Test("SPICE engineering suffixes scale to canonical SI values")
     func spiceValueScaling() {
         #expect(MagicSPICEParasiticParser.parseSPICEValue("4.2008f").map { abs($0 - 4.2008e-15) < 1e-21 } == true)
