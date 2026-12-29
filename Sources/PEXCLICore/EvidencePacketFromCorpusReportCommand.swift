@@ -33,7 +33,6 @@ public struct EvidencePacketFromCorpusReportCommand: Sendable {
             print("Packet: \(packet.packetID)")
             print("Domain: \(packet.domain)")
             print("Diagnostics: \(packet.diagnostics.count)")
-            print("Decision hints: \(packet.decisionHints.count)")
             if let outputURL {
                 print("Report: \(outputURL.path(percentEncoded: false))")
             }

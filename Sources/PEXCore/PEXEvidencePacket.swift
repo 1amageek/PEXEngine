@@ -1,7 +1,7 @@
 import CircuiteFoundation
 
 public struct PEXEvidencePacket: Sendable, Hashable, Codable {
-    public static let currentSchemaVersion = 3
+    public static let currentSchemaVersion = 4
 
     public let schemaVersion: Int
     public let packetID: String
@@ -16,7 +16,6 @@ public struct PEXEvidencePacket: Sendable, Hashable, Codable {
     public let diagnostics: [PEXEvidenceDiagnostic]
     public let failureClassifications: [PEXFailureDiagnosticClassification]
     public let confidence: PEXEvidenceConfidence
-    public let decisionHints: [PEXEvidenceDecisionHint]
     public let coverageTags: [String]
     public let relatedEvidenceIDs: [String]
 
@@ -34,7 +33,6 @@ public struct PEXEvidencePacket: Sendable, Hashable, Codable {
         diagnostics: [PEXEvidenceDiagnostic] = [],
         failureClassifications: [PEXFailureDiagnosticClassification] = [],
         confidence: PEXEvidenceConfidence,
-        decisionHints: [PEXEvidenceDecisionHint] = [],
         coverageTags: [String] = [],
         relatedEvidenceIDs: [String] = []
     ) {
@@ -51,7 +49,6 @@ public struct PEXEvidencePacket: Sendable, Hashable, Codable {
         self.diagnostics = diagnostics
         self.failureClassifications = failureClassifications
         self.confidence = confidence
-        self.decisionHints = decisionHints
         self.coverageTags = Array(Set(coverageTags.filter { !$0.isEmpty })).sorted()
         self.relatedEvidenceIDs = Array(Set(relatedEvidenceIDs.filter { !$0.isEmpty })).sorted()
     }
@@ -70,7 +67,6 @@ public struct PEXEvidencePacket: Sendable, Hashable, Codable {
         case diagnostics
         case failureClassifications
         case confidence
-        case decisionHints
         case coverageTags
         case relatedEvidenceIDs
     }
@@ -106,7 +102,6 @@ public struct PEXEvidencePacket: Sendable, Hashable, Codable {
             diagnostics: try container.decode([PEXEvidenceDiagnostic].self, forKey: .diagnostics),
             failureClassifications: failureClassifications.map(Self.normalizedFailureClassification),
             confidence: try container.decode(PEXEvidenceConfidence.self, forKey: .confidence),
-            decisionHints: try container.decode([PEXEvidenceDecisionHint].self, forKey: .decisionHints),
             coverageTags: try container.decode([String].self, forKey: .coverageTags),
             relatedEvidenceIDs: try container.decode([String].self, forKey: .relatedEvidenceIDs)
         )
@@ -126,8 +121,7 @@ public struct PEXEvidencePacket: Sendable, Hashable, Codable {
             cornerIDs: classification.cornerIDs,
             metricIDs: classification.metricIDs,
             diagnosticIDs: classification.diagnosticIDs,
-            artifactIDs: classification.artifactIDs,
-            suggestedActions: classification.suggestedActions
+            artifactIDs: classification.artifactIDs
         )
     }
 }
@@ -225,20 +219,17 @@ public struct PEXEvidenceReadiness: Sendable, Hashable, Codable {
     public let status: PEXEvidenceReadinessStatus
     public let reason: String
     public let artifactIDs: [String]
-    public let suggestedActions: [String]
 
     public init(
         component: String,
         status: PEXEvidenceReadinessStatus,
         reason: String,
-        artifactIDs: [String] = [],
-        suggestedActions: [String] = []
+        artifactIDs: [String] = []
     ) {
         self.component = component
         self.status = status
         self.reason = reason
         self.artifactIDs = Array(Set(artifactIDs.filter { !$0.isEmpty })).sorted()
-        self.suggestedActions = suggestedActions.filter { !$0.isEmpty }
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -246,7 +237,6 @@ public struct PEXEvidenceReadiness: Sendable, Hashable, Codable {
         case status
         case reason
         case artifactIDs
-        case suggestedActions
     }
 
     public init(from decoder: any Decoder) throws {
@@ -255,8 +245,7 @@ public struct PEXEvidenceReadiness: Sendable, Hashable, Codable {
             component: try container.decode(String.self, forKey: .component),
             status: try container.decode(PEXEvidenceReadinessStatus.self, forKey: .status),
             reason: try container.decode(String.self, forKey: .reason),
-            artifactIDs: try container.decode([String].self, forKey: .artifactIDs),
-            suggestedActions: try container.decode([String].self, forKey: .suggestedActions)
+            artifactIDs: try container.decode([String].self, forKey: .artifactIDs)
         )
     }
 }
@@ -382,7 +371,6 @@ public struct PEXEvidenceDiagnostic: Sendable, Hashable, Codable {
     public let expectedValue: Double?
     public let tolerance: Double?
     public let artifactIDs: [String]
-    public let suggestedActions: [String]
 
     public init(
         diagnosticID: String,
@@ -396,8 +384,7 @@ public struct PEXEvidenceDiagnostic: Sendable, Hashable, Codable {
         observedValue: Double? = nil,
         expectedValue: Double? = nil,
         tolerance: Double? = nil,
-        artifactIDs: [String] = [],
-        suggestedActions: [String] = []
+        artifactIDs: [String] = []
     ) {
         self.diagnosticID = diagnosticID
         self.code = code
@@ -411,7 +398,6 @@ public struct PEXEvidenceDiagnostic: Sendable, Hashable, Codable {
         self.expectedValue = expectedValue
         self.tolerance = tolerance
         self.artifactIDs = Array(Set(artifactIDs.filter { !$0.isEmpty })).sorted()
-        self.suggestedActions = suggestedActions.filter { !$0.isEmpty }
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -427,7 +413,6 @@ public struct PEXEvidenceDiagnostic: Sendable, Hashable, Codable {
         case expectedValue
         case tolerance
         case artifactIDs
-        case suggestedActions
     }
 
     public init(from decoder: any Decoder) throws {
@@ -444,8 +429,7 @@ public struct PEXEvidenceDiagnostic: Sendable, Hashable, Codable {
             observedValue: try container.decodeIfPresent(Double.self, forKey: .observedValue),
             expectedValue: try container.decodeIfPresent(Double.self, forKey: .expectedValue),
             tolerance: try container.decodeIfPresent(Double.self, forKey: .tolerance),
-            artifactIDs: try container.decode([String].self, forKey: .artifactIDs),
-            suggestedActions: try container.decode([String].self, forKey: .suggestedActions)
+            artifactIDs: try container.decode([String].self, forKey: .artifactIDs)
         )
     }
 }
@@ -489,62 +473,6 @@ public struct PEXEvidenceConfidence: Sendable, Hashable, Codable {
             rationale: try container.decode(String.self, forKey: .rationale),
             strengths: try container.decode([String].self, forKey: .strengths),
             uncertainties: try container.decode([String].self, forKey: .uncertainties)
-        )
-    }
-}
-
-public enum PEXEvidenceDecisionPriority: String, Sendable, Hashable, Codable {
-    case immediate
-    case high
-    case normal
-    case low
-}
-
-public struct PEXEvidenceDecisionHint: Sendable, Hashable, Codable {
-    public let hintID: String
-    public let priority: PEXEvidenceDecisionPriority
-    public let action: String
-    public let rationale: String
-    public let relatedDiagnosticIDs: [String]
-    public let artifactIDs: [String]
-
-    public init(
-        hintID: String,
-        priority: PEXEvidenceDecisionPriority,
-        action: String,
-        rationale: String,
-        relatedDiagnosticIDs: [String] = [],
-        artifactIDs: [String] = []
-    ) {
-        self.hintID = hintID
-        self.priority = priority
-        self.action = action
-        self.rationale = rationale
-        self.relatedDiagnosticIDs = Array(Set(relatedDiagnosticIDs.filter { !$0.isEmpty })).sorted()
-        self.artifactIDs = Array(Set(artifactIDs.filter { !$0.isEmpty })).sorted()
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case hintID
-        case priority
-        case action
-        case rationale
-        case relatedDiagnosticIDs
-        case artifactIDs
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(
-            hintID: try container.decode(String.self, forKey: .hintID),
-            priority: try container.decode(PEXEvidenceDecisionPriority.self, forKey: .priority),
-            action: try container.decode(String.self, forKey: .action),
-            rationale: try container.decode(String.self, forKey: .rationale),
-            relatedDiagnosticIDs: try container.decode(
-                [String].self,
-                forKey: .relatedDiagnosticIDs
-            ),
-            artifactIDs: try container.decode([String].self, forKey: .artifactIDs)
         )
     }
 }

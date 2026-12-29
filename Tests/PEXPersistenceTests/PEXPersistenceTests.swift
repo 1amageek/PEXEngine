@@ -27,7 +27,7 @@ struct PEXPersistenceTests {
 
     @Test func canonicalManifestFixtureUsesCurrentSchema() throws {
         let url = try #require(Bundle.module.url(
-            forResource: "pex-artifact-manifest-v5",
+            forResource: "pex-artifact-manifest-v6",
             withExtension: "json"
         ))
         let decoded = try JSONDecoder().decode(
@@ -59,10 +59,11 @@ struct PEXPersistenceTests {
             forResource: "pex-artifact-manifest-v5",
             withExtension: "json"
         ))
-        let current = try String(contentsOf: url, encoding: .utf8)
-        let previous = current.replacingOccurrences(of: "\"version\" : 5", with: "\"version\" : 4")
-        #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode(PEXArtifactManifest.self, from: Data(previous.utf8))
+        #expect {
+            _ = try JSONDecoder().decode(PEXArtifactManifest.self, from: Data(contentsOf: url))
+        } throws: { error in
+            guard case DecodingError.dataCorrupted(let context) = error else { return false }
+            return context.codingPath.last?.stringValue == "version"
         }
     }
 

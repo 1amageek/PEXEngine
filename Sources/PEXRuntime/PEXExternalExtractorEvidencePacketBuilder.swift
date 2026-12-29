@@ -38,7 +38,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
                 backendID: report.extractorBackendID
             ),
             intent: PEXEvidenceIntent(
-                summary: "Expose retained real-extractor PEX observations as decision material.",
+                summary: "Expose retained real-extractor PEX observations as evidence.",
                 designContext: "External extractor corpus with physical capacitance and resistance bounds.",
                 cornerIDs: Array(Set(report.cases.flatMap { caseResult -> [String] in
                     if let corners = caseResult.corners {
@@ -70,7 +70,6 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
             diagnostics: diagnostics,
             failureClassifications: failureClassifications,
             confidence: confidence(report: report, diagnostics: diagnostics),
-            decisionHints: decisionHints(report: report, contexts: contexts, diagnostics: diagnostics),
             coverageTags: report.summary.coverageTagCounts.keys.sorted(),
             relatedEvidenceIDs: ["pex-external-extractor:\(report.extractorBackendID)"]
         )
@@ -251,11 +250,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
                 PEXEvidenceReadiness(
                     component: "external-extractor-artifacts",
                     status: .blocked,
-                    reason: "One or more external PEX evidence identifiers or artifact references are not safe to trust.",
-                    suggestedActions: [
-                        "inspect_external_pex_artifact_paths",
-                        "regenerate_external_pex_corpus_report",
-                    ]
+                    reason: "One or more external PEX evidence identifiers or artifact references are not safe to trust."
                 ),
             ]
         if failedExecutionCount == report.cases.count && report.cases.count > 0 {
@@ -263,11 +258,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
                 PEXEvidenceReadiness(
                     component: "external-extractor-execution",
                     status: .blocked,
-                    reason: "Every external extractor case failed before usable normalized PEX evidence was produced.",
-                    suggestedActions: [
-                        "check_extractor_readiness_before_rerun",
-                        "inspect_extractor_command_output",
-                    ]
+                    reason: "Every external extractor case failed before usable normalized PEX evidence was produced."
                 )
             ]
         }
@@ -283,8 +274,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
                 status: producedEvidenceCount > 0 ? .ready : .unknown,
                 reason: producedEvidenceCount > 0
                     ? "At least one retained external extractor case produced normalized PEX evidence."
-                    : "No retained external extractor case produced normalized PEX evidence.",
-                suggestedActions: producedEvidenceCount > 0 ? [] : ["inspect_external_extractor_failures"]
+                    : "No retained external extractor case produced normalized PEX evidence."
             )
         ]
     }
@@ -498,8 +488,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
                     observedValue: failure.observed,
                     expectedValue: failure.expected,
                     tolerance: failure.tolerance,
-                    artifactIDs: artifactIDs,
-                    suggestedActions: suggestedActions(failure.code)
+                    artifactIDs: artifactIDs
                 ))
             }
         }
@@ -514,8 +503,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
                 severity: .error,
                 message: "External PEX corpus evaluation did not pass.",
                 caseID: diagnosticCaseID,
-                observedText: failure.missingTags?.joined(separator: ","),
-                suggestedActions: ["inspect_external_pex_case_failures"]
+                observedText: failure.missingTags?.joined(separator: ",")
             ))
         }
         return diagnostics
@@ -563,34 +551,6 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
         }
     }
 
-    private func suggestedActions(_ code: String) -> [String] {
-        switch diagnosticCategory(code) {
-        case "physical_bound_mismatch":
-            return [
-                "inspect_external_pex_physical_bounds",
-                "inspect_top_parasitic_nets",
-                "check_extractor_units",
-            ]
-        case "normalization_failure":
-            return [
-                "inspect_parasitic_ir_artifact",
-                "inspect_extractor_raw_output",
-            ]
-        case "expectation_missing":
-            return [
-                "complete_external_pex_expected_bounds",
-                "inspect_corpus_manifest",
-            ]
-        case "extractor_execution":
-            return [
-                "check_extractor_readiness_before_rerun",
-                "inspect_extractor_command_output",
-            ]
-        default:
-            return ["inspect_external_pex_case_failures"]
-        }
-    }
-
     private func confidence(
         report: PEXExternalExtractorCorpusReport,
         diagnostics: [PEXEvidenceDiagnostic]
@@ -599,9 +559,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
             "The packet is based on retained external extractor execution results.",
             "Physical capacitance and resistance metrics are normalized into canonical PEX units.",
         ]
-        var uncertainties = [
-            "The packet exposes decision material and does not choose a repair action.",
-        ]
+        var uncertainties: [String] = []
         if report.evaluation.passed {
             strengths.append("The external extractor corpus evaluation passed.")
         } else {
@@ -639,44 +597,6 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
         )
     }
 
-    private func decisionHints(
-        report: PEXExternalExtractorCorpusReport,
-        contexts: [EvidenceCaseContext],
-        diagnostics: [PEXEvidenceDiagnostic]
-    ) -> [PEXEvidenceDecisionHint] {
-        if diagnostics.isEmpty {
-            return [
-                PEXEvidenceDecisionHint(
-                    hintID: "inspect-external-pex-physical-impact",
-                    priority: .normal,
-                    action: "compare_external_pex_metrics_against_design_intent",
-                    rationale: "The external extractor corpus passed; inspect whether the retained parasitics matter for the design objective.",
-                    artifactIDs: contexts.compactMap { context in
-                        context.result.irPath.map { _ in "\(context.caseKey):irPath" }
-                    }
-                )
-            ]
-        }
-        let actionDiagnostics = diagnostics.flatMap { diagnostic -> [(action: String, diagnostic: PEXEvidenceDiagnostic)] in
-            let actions = diagnostic.suggestedActions.isEmpty
-                ? ["inspect_external_pex_case_failures"]
-                : diagnostic.suggestedActions
-            return actions.map { ($0, diagnostic) }
-        }
-        let actionToDiagnostics = Dictionary(grouping: actionDiagnostics, by: \.action)
-        return actionToDiagnostics.keys.sorted().map { action in
-            let relatedDiagnostics = (actionToDiagnostics[action] ?? []).map(\.diagnostic)
-            return PEXEvidenceDecisionHint(
-                hintID: "external-diagnostic-action:\(action)",
-                priority: .high,
-                action: action,
-                rationale: "One or more retained external PEX diagnostics point to this inspection handle.",
-                relatedDiagnosticIDs: relatedDiagnostics.map(\.diagnosticID),
-                artifactIDs: relatedDiagnostics.flatMap(\.artifactIDs)
-            )
-        }
-    }
-
     private func sanitizeFailureClassifications(
         _ classifications: [PEXFailureDiagnosticClassification],
         contexts: [EvidenceCaseContext],
@@ -703,8 +623,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
                 diagnosticIDs: classification.diagnosticIDs,
                 artifactIDs: classification.artifactIDs
                     .map { sanitizeArtifactID($0, rawToCaseKey: rawToCaseKey) }
-                    .filter { retainedArtifactIDs.contains($0) },
-                suggestedActions: classification.suggestedActions
+                    .filter { retainedArtifactIDs.contains($0) }
             )
         }
     }
@@ -736,8 +655,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
             severity: .blocked,
             message: reason,
             caseID: caseKey,
-            observedText: rawCaseID,
-            suggestedActions: artifactIntegritySuggestedActions()
+            observedText: rawCaseID
         )
     }
 
@@ -754,8 +672,7 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
             severity: .blocked,
             message: "The external PEX \(sourceField) artifact reference is not safe to trust: \(reason)",
             caseID: caseKey,
-            observedText: rawPath,
-            suggestedActions: artifactIntegritySuggestedActions()
+            observedText: rawPath
         )
     }
 
@@ -801,13 +718,6 @@ public struct PEXExternalExtractorEvidencePacketBuilder: Sendable {
             return sanitizedIdentifierToken(sourceField)
         }
         return sanitizedIdentifierToken(artifact.logicalID)
-    }
-
-    private func artifactIntegritySuggestedActions() -> [String] {
-        [
-            "inspect_external_pex_artifact_paths",
-            "regenerate_external_pex_corpus_report",
-        ]
     }
 
     private func sanitizedIdentifierToken(_ value: String) -> String {

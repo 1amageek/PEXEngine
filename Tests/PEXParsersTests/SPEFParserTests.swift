@@ -756,7 +756,7 @@ struct SPEFParserTests {
         let parseResult = try #require(report.caseResults.first { $0.fileName == "malformed.spef" })
         let parseFailure = try #require(parseResult.failures.first { $0.code == "parse_failed" })
         #expect(parseFailure.category == "parse_failure")
-        #expect(parseFailure.suggestedActions.contains("inspect_spef_syntax"))
+        #expect(parseFailure.message.contains("malformed.spef"))
 
         let physicalResult = try #require(report.caseResults.first { $0.fileName == "physical-bound.spef" })
         let physicalFailure = try #require(physicalResult.failures.first { $0.code == "total_ground_cap_mismatch" })
@@ -764,7 +764,6 @@ struct SPEFParserTests {
         #expect(physicalFailure.observedDouble != nil)
         #expect(physicalFailure.expectedDouble == 9e-12)
         #expect(physicalFailure.tolerance == 1e-20)
-        #expect(physicalFailure.suggestedActions.contains("check_extractor_units"))
 
         let packet = SPEFCorpusEvidencePacketBuilder().build(report: report, packetID: "negative-packet")
         #expect(packet.packetID == "negative-packet")
@@ -775,8 +774,6 @@ struct SPEFParserTests {
         })
         #expect(packet.diagnostics.contains { $0.category == "parse_failure" && $0.caseID == "malformed.spef" })
         #expect(packet.diagnostics.contains { $0.category == "physical_bound_mismatch" && $0.expectedValue == 9e-12 })
-        #expect(packet.decisionHints.contains { $0.action == "inspect_spef_syntax" })
-        #expect(packet.decisionHints.contains { $0.action == "check_extractor_units" })
     }
 
     @Test func connectionsParsedCorrectly() throws {

@@ -356,7 +356,7 @@ struct PEXCoreModelTests {
     @Test func evidencePacketRejectsMissingEvidenceCollections() throws {
         let json = """
         {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "packetID": "incomplete-packet",
           "domain": "pex.parasitic-evidence",
           "subject": {
@@ -387,7 +387,7 @@ struct PEXCoreModelTests {
     @Test func evidencePacketDecodeRestoresCanonicalCollections() throws {
         let json = """
         {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "packetID": "packet-1",
           "domain": "pex.parasitic-evidence",
           "subject": {
@@ -418,8 +418,7 @@ struct PEXCoreModelTests {
               "component": "packet-artifacts",
               "status": "blocked",
               "reason": "artifact evidence is incomplete",
-              "artifactIDs": ["manifest", "", "manifest"],
-              "suggestedActions": ["inspect_artifact", "", "rerun_packet_export"]
+              "artifactIDs": ["manifest", "", "manifest"]
             }
           ],
           "artifacts": [],
@@ -441,8 +440,7 @@ struct PEXCoreModelTests {
               "category": "artifact_integrity",
               "severity": "blocked",
               "message": "Artifact hash is missing.",
-              "artifactIDs": ["manifest", "", "manifest"],
-              "suggestedActions": ["inspect_artifact", "", "rerun_packet_export"]
+              "artifactIDs": ["manifest", "", "manifest"]
             }
           ],
           "failureClassifications": [
@@ -455,8 +453,7 @@ struct PEXCoreModelTests {
               "cornerIDs": ["tt", "", "tt"],
               "metricIDs": ["metric-a", "", "metric-a"],
               "diagnosticIDs": ["diag-1", "", "diag-1"],
-              "artifactIDs": ["manifest", "", "manifest"],
-              "suggestedActions": ["inspect_parse_log", "", "inspect_parse_log"]
+              "artifactIDs": ["manifest", "", "manifest"]
             }
           ],
           "confidence": {
@@ -465,16 +462,6 @@ struct PEXCoreModelTests {
             "strengths": ["schema", "", "schema"],
             "uncertainties": ["missing-hash", "", "missing-hash"]
           },
-          "decisionHints": [
-            {
-              "hintID": "hint-1",
-              "priority": "high",
-              "action": "inspect_artifact",
-              "rationale": "artifact evidence is incomplete",
-              "relatedDiagnosticIDs": ["diag-1", "", "diag-1"],
-              "artifactIDs": ["manifest", "", "manifest"]
-            }
-          ],
           "coverageTags": ["pex.magic", "", "pex.magic", "pex.physical-value"],
           "relatedEvidenceIDs": ["tool-evidence", "", "tool-evidence"]
         }
@@ -490,10 +477,8 @@ struct PEXCoreModelTests {
         #expect(packet.inputs.first?.reference.descriptor.role == .input)
         #expect(packet.inputs.first?.reference.digest.algorithm == .sha256)
         #expect(packet.readiness.first?.artifactIDs == ["manifest"])
-        #expect(packet.readiness.first?.suggestedActions == ["inspect_artifact", "rerun_packet_export"])
         #expect(packet.normalizedViews.first?.sourceArtifactIDs == ["manifest"])
         #expect(packet.diagnostics.first?.artifactIDs == ["manifest"])
-        #expect(packet.diagnostics.first?.suggestedActions == ["inspect_artifact", "rerun_packet_export"])
 
         let classification = try #require(packet.failureClassifications.first)
         #expect(classification.reasonCodes == ["parse_failed"])
@@ -502,12 +487,9 @@ struct PEXCoreModelTests {
         #expect(classification.metricIDs == ["metric-a"])
         #expect(classification.diagnosticIDs == ["diag-1"])
         #expect(classification.artifactIDs == ["manifest"])
-        #expect(classification.suggestedActions == ["inspect_parse_log"])
 
         #expect(packet.confidence.strengths == ["schema"])
         #expect(packet.confidence.uncertainties == ["missing-hash"])
-        #expect(packet.decisionHints.first?.relatedDiagnosticIDs == ["diag-1"])
-        #expect(packet.decisionHints.first?.artifactIDs == ["manifest"])
         #expect(packet.coverageTags == ["pex.magic", "pex.physical-value"])
         #expect(packet.relatedEvidenceIDs == ["tool-evidence"])
     }

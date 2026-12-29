@@ -874,7 +874,6 @@ struct PEXCLITests {
         #expect(packet.normalizedViews.contains { $0.kind == "parasitic-ir-summary" })
         #expect(packet.metrics.contains { $0.name == "totalGroundCapF" && $0.unit == "F" })
         #expect(packet.confidence.level == .high)
-        #expect(packet.decisionHints.contains { $0.action == "compare_physical_metrics_against_design_intent" })
         #expect(packet.coverageTags.contains("pex.physical-value"))
     }
 
@@ -1014,7 +1013,6 @@ struct PEXCLITests {
         #expect(packet.readiness.contains { $0.component == "external-extractor-execution" && $0.status == .ready })
         #expect(packet.diagnostics.contains { $0.category == "physical_bound_mismatch" && $0.expectedValue == 4.2e-15 })
         #expect(packet.metrics.contains { $0.name == "totalGroundCapF" && $0.caseID == "plate" && $0.expectedValue == 4.2e-15 })
-        #expect(packet.decisionHints.contains { $0.action == "check_extractor_units" })
         #expect(packet.confidence.level == .medium)
     }
 
@@ -1106,11 +1104,7 @@ struct PEXCLITests {
             PEXEvidenceReadiness(
                 component: "external-extractor-execution",
                 status: .blocked,
-                reason: "Every external extractor case failed before usable normalized PEX evidence was produced.",
-                suggestedActions: [
-                    "check_extractor_readiness_before_rerun",
-                    "inspect_extractor_command_output",
-                ]
+                reason: "Every external extractor case failed before usable normalized PEX evidence was produced."
             )
         ])
         #expect(decoded.diagnostics.contains {
@@ -1118,11 +1112,10 @@ struct PEXCLITests {
                 && $0.category == "extractor_execution"
                 && $0.severity == .blocked
         })
-        #expect(decoded.decisionHints.contains { $0.action == "check_extractor_readiness_before_rerun" })
         #expect(decoded.confidence.level == .low)
     }
 
-    @Test func auditExtractorPhysicalBoundsCommandWritesAgentReadableAudit() async throws {
+    @Test func auditExtractorPhysicalBoundsCommandWritesAudit() async throws {
         let tempDir = FileManager.default.temporaryDirectory
             .appending(path: "pex-physical-bounds-audit-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
@@ -1251,7 +1244,6 @@ struct PEXCLITests {
         #expect(audit.diagnostics.contains {
             $0.code == "physical_bound_missing_declarations"
                 && $0.metricID == "physical-bounds"
-                && $0.suggestedActions.contains("declare_external_pex_expected_bounds")
         })
     }
 

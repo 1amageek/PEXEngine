@@ -278,7 +278,6 @@ public enum SPEFCorpus {
         public let observedDouble: Double?
         public let expectedDouble: Double?
         public let tolerance: Double?
-        public let suggestedActions: [String]
 
         private enum CodingKeys: String, CodingKey {
             case code
@@ -289,7 +288,6 @@ public enum SPEFCorpus {
             case observedDouble
             case expectedDouble
             case tolerance
-            case suggestedActions
         }
 
         public init(
@@ -300,8 +298,7 @@ public enum SPEFCorpus {
             expectedText: String? = nil,
             observedDouble: Double? = nil,
             expectedDouble: Double? = nil,
-            tolerance: Double? = nil,
-            suggestedActions: [String] = []
+            tolerance: Double? = nil
         ) {
             self.code = code
             self.category = category
@@ -311,7 +308,6 @@ public enum SPEFCorpus {
             self.observedDouble = observedDouble
             self.expectedDouble = expectedDouble
             self.tolerance = tolerance
-            self.suggestedActions = suggestedActions
         }
 
         public init(from decoder: Decoder) throws {
@@ -324,7 +320,6 @@ public enum SPEFCorpus {
             observedDouble = try container.decodeIfPresent(Double.self, forKey: .observedDouble)
             expectedDouble = try container.decodeIfPresent(Double.self, forKey: .expectedDouble)
             tolerance = try container.decodeIfPresent(Double.self, forKey: .tolerance)
-            suggestedActions = try container.decode([String].self, forKey: .suggestedActions)
         }
     }
 
@@ -617,7 +612,7 @@ public enum SPEFCorpus {
     }
 
     public struct Report: Sendable, Hashable, Codable {
-        public static let currentSchemaVersion = 3
+        public static let currentSchemaVersion = 4
 
         public let schemaVersion: Int
         public let status: String

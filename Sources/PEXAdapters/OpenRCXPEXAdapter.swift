@@ -37,7 +37,7 @@ public struct OpenRCXPEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
             return blockedReadiness(
                 reason: "OpenRCX requires a process profile with extraction rules and standard views.",
                 processProfile: nil,
-                actions: ["provide_openrcx_process_profile", "run_pex_doctor"]
+                actions: ["provide_openrcx_process_profile"]
             )
         }
         do {
@@ -53,11 +53,16 @@ public struct OpenRCXPEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
                 processProfile: processProfile,
                 capabilities: capabilities
             )
+        } catch OpenRCXToolchainError.executableUnavailable(nil) {
+            return blockedReadiness(
+                reason: "No OpenROAD executable is given.",
+                processProfile: processProfile,
+                actions: ["set_OPENROAD_BIN"]
+            )
         } catch {
             return blockedReadiness(
                 reason: error.localizedDescription,
-                processProfile: processProfile,
-                actions: ["configure_OPENROAD_BIN", "provide_openrcx_required_views", "run_pex_doctor"]
+                processProfile: processProfile
             )
         }
     }
@@ -830,7 +835,7 @@ public struct OpenRCXPEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
     private func blockedReadiness(
         reason: String,
         processProfile: PEXProcessProfileReference?,
-        actions: [String]
+        actions: [String] = []
     ) -> PEXExtractorToolReadiness {
         PEXExtractorToolReadiness(
             backendID: backendID,

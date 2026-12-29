@@ -49,19 +49,16 @@ public struct MagicPEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
                         diagnosticID: "magic-toolchain:missing",
                         code: "extractor_toolchain_missing",
                         severity: .blocked,
-                        message: "Magic toolchain is unavailable; set MAGIC_BIN and PDK_ROOT or install a configured signoff PDK profile.",
+                        message: "MAGIC_BIN, PDK_ROOT and the configured signoff PDK profile did not resolve a Magic toolchain.",
                         suggestedActions: [
                             "set_MAGIC_BIN",
                             "set_PDK_ROOT",
-                            "install_profile_declared_pdk",
-                            "run_pex_doctor",
                         ]
                     )
                 ],
                 suggestedActions: [
                     "set_MAGIC_BIN",
                     "set_PDK_ROOT",
-                    "run_pex_doctor",
                 ]
             )
         }
@@ -81,8 +78,7 @@ public struct MagicPEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
             executablePath: toolchain.magicExecutableURL.path(percentEncoded: false),
             processProfile: profile,
             capabilities: capabilities,
-            diagnostics: [],
-            suggestedActions: []
+            diagnostics: []
         )
     }
 
@@ -208,7 +204,7 @@ public struct MagicPEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
                 stage: .backendExecution,
                 cornerID: context.corner.id,
                 backendID: backendID,
-                message: "Magic toolchain not found (set MAGIC_BIN / PDK_ROOT, or install Magic plus a configured signoff PDK profile)",
+                message: "Magic toolchain not found: MAGIC_BIN, PDK_ROOT and the configured signoff PDK profile did not resolve one.",
                 underlyingDescription: nil
             )
         }
@@ -295,11 +291,9 @@ public struct MagicPEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
                     diagnosticID: "magic-process-profile:invalid",
                     code: "process_profile_invalid",
                     severity: .blocked,
-                    message: message,
-                    suggestedActions: ["inspect_process_profile", "run_pex_doctor"]
+                    message: message
                 ),
-            ],
-            suggestedActions: ["inspect_process_profile", "run_pex_doctor"]
+            ]
         )
     }
 

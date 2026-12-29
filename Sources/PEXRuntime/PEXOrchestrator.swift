@@ -361,11 +361,9 @@ public actor PEXOrchestrator {
                     diagnosticID: "\(adapter.backendID):readiness-provider-missing",
                     code: "readiness_provider_missing",
                     severity: .warning,
-                    message: "Backend can be executed, but tool readiness cannot be inspected before execution.",
-                    suggestedActions: ["run_backend_with_artifact_capture"]
+                    message: "Backend can be executed, but tool readiness cannot be inspected before execution."
                 )
-            ],
-            suggestedActions: ["run_backend_with_artifact_capture"]
+            ]
         )
     }
 
@@ -478,8 +476,7 @@ public actor PEXOrchestrator {
                 diagnosticID: "\(request.backendID):corner:\(outcome.result.cornerID.value):\(failure.stage.rawValue)",
                 code: "corner_failed",
                 severity: failure.stage == .backendExecution ? .error : .warning,
-                message: failure.message,
-                suggestedActions: failure.suggestedActions
+                message: failure.message
             )
         }
         let comparisonNotes = request.technologyByCorner.isEmpty
@@ -1029,8 +1026,7 @@ public actor PEXOrchestrator {
                 stage: stage,
                 failureKind: (error as? PEXError)?.kind
                     ?? (error as? PEXAdapterExecutionFailure)?.failureKind,
-                message: message,
-                suggestedActions: suggestedActions(for: stage)
+                message: message
             ),
             executionIdentity: executionIdentity,
             pendingCleanup: (error as? PEXAdapterExecutionFailure)?.underlyingError as? PEXProcessCleanupFailure
@@ -1124,21 +1120,6 @@ public actor PEXOrchestrator {
             return failure.message
         }
         return String(describing: error)
-    }
-
-    private func suggestedActions(for stage: PEXStage) -> [String] {
-        switch stage {
-        case .parsing:
-            return ["inspect_raw_output", "verify_output_format", "rerun_adapter_with_diagnostics"]
-        case .irValidation:
-            return ["inspect_ir_validation_report", "check_extraction_rules", "rerun_without_strict_validation"]
-        case .backendExecution:
-            return ["inspect_backend_log", "verify_backend_inputs", "rerun_backend"]
-        case .persistence:
-            return ["inspect_run_directory_permissions", "verify_available_disk_space"]
-        default:
-            return ["inspect_run_log"]
-        }
     }
 }
 

@@ -6,7 +6,7 @@ public enum PEXExternalExtractorPhysicalBoundsAuditStatus: String, Sendable, Has
 }
 
 public struct PEXExternalExtractorPhysicalBoundsAudit: Sendable, Hashable, Codable {
-    public static let currentSchemaVersion = 1
+    public static let currentSchemaVersion = 2
 
     public let schemaVersion: Int
     public let auditID: String
@@ -18,7 +18,6 @@ public struct PEXExternalExtractorPhysicalBoundsAudit: Sendable, Hashable, Codab
     public let metricSummaries: [MetricSummary]
     public let caseSummaries: [CaseSummary]
     public let diagnostics: [Diagnostic]
-    public let suggestedActions: [String]
 
     public init(
         schemaVersion: Int = PEXExternalExtractorPhysicalBoundsAudit.currentSchemaVersion,
@@ -30,8 +29,7 @@ public struct PEXExternalExtractorPhysicalBoundsAudit: Sendable, Hashable, Codab
         summary: Summary,
         metricSummaries: [MetricSummary],
         caseSummaries: [CaseSummary],
-        diagnostics: [Diagnostic],
-        suggestedActions: [String]
+        diagnostics: [Diagnostic]
     ) {
         self.schemaVersion = schemaVersion
         self.auditID = auditID
@@ -43,7 +41,44 @@ public struct PEXExternalExtractorPhysicalBoundsAudit: Sendable, Hashable, Codab
         self.metricSummaries = metricSummaries.sorted { $0.metricID < $1.metricID }
         self.caseSummaries = caseSummaries.sorted { $0.caseID < $1.caseID }
         self.diagnostics = diagnostics.sorted { $0.diagnosticID < $1.diagnosticID }
-        self.suggestedActions = Array(Set(suggestedActions.filter { !$0.isEmpty })).sorted()
+    }
+
+    /// Decodes an audit written with the current schema version.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        guard schemaVersion == Self.currentSchemaVersion else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .schemaVersion,
+                in: container,
+                debugDescription: "Unsupported PEX physical-bounds audit schema version: \(schemaVersion)."
+            )
+        }
+        self.init(
+            schemaVersion: schemaVersion,
+            auditID: try container.decode(String.self, forKey: .auditID),
+            status: try container.decode(PEXExternalExtractorPhysicalBoundsAuditStatus.self, forKey: .status),
+            reportPath: try container.decodeIfPresent(String.self, forKey: .reportPath),
+            corpusSpec: try container.decode(String.self, forKey: .corpusSpec),
+            extractorBackendID: try container.decode(String.self, forKey: .extractorBackendID),
+            summary: try container.decode(Summary.self, forKey: .summary),
+            metricSummaries: try container.decode([MetricSummary].self, forKey: .metricSummaries),
+            caseSummaries: try container.decode([CaseSummary].self, forKey: .caseSummaries),
+            diagnostics: try container.decode([Diagnostic].self, forKey: .diagnostics)
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case auditID
+        case status
+        case reportPath
+        case corpusSpec
+        case extractorBackendID
+        case summary
+        case metricSummaries
+        case caseSummaries
+        case diagnostics
     }
 
     public struct Summary: Sendable, Hashable, Codable {
@@ -166,7 +201,6 @@ public struct PEXExternalExtractorPhysicalBoundsAudit: Sendable, Hashable, Codab
         public let observed: Double?
         public let expected: Double?
         public let tolerance: Double?
-        public let suggestedActions: [String]
 
         public init(
             diagnosticID: String,
@@ -176,8 +210,7 @@ public struct PEXExternalExtractorPhysicalBoundsAudit: Sendable, Hashable, Codab
             metricID: String,
             observed: Double? = nil,
             expected: Double? = nil,
-            tolerance: Double? = nil,
-            suggestedActions: [String]
+            tolerance: Double? = nil
         ) {
             self.diagnosticID = diagnosticID
             self.code = code
@@ -187,7 +220,6 @@ public struct PEXExternalExtractorPhysicalBoundsAudit: Sendable, Hashable, Codab
             self.observed = observed
             self.expected = expected
             self.tolerance = tolerance
-            self.suggestedActions = Array(Set(suggestedActions.filter { !$0.isEmpty })).sorted()
         }
     }
 }
@@ -284,8 +316,7 @@ public struct PEXExternalExtractorPhysicalBoundsAuditor: Sendable {
                 code: "physical_bound_missing_declarations",
                 severity: "warning",
                 caseID: "corpus",
-                metricID: "physical-bounds",
-                suggestedActions: actions(for: "physical_bound_missing_declarations")
+                metricID: "physical-bounds"
             ))
         } else {
             diagnostics.append(contentsOf: missingDeclarationDiagnostics)
@@ -328,8 +359,7 @@ public struct PEXExternalExtractorPhysicalBoundsAuditor: Sendable {
             ),
             metricSummaries: metricSummaries,
             caseSummaries: caseSummaries,
-            diagnostics: diagnostics,
-            suggestedActions: suggestedActions(diagnostics)
+            diagnostics: diagnostics
         )
     }
 
@@ -354,8 +384,7 @@ public struct PEXExternalExtractorPhysicalBoundsAuditor: Sendable {
             metricID: descriptor.metricID,
             observed: result.observed,
             expected: result.expected,
-            tolerance: result.tolerance,
-            suggestedActions: actions(for: code)
+            tolerance: result.tolerance
         )
     }
 
@@ -368,30 +397,8 @@ public struct PEXExternalExtractorPhysicalBoundsAuditor: Sendable {
             code: "physical_bound_missing_declarations",
             severity: "warning",
             caseID: caseResult.caseID,
-            metricID: metricID,
-            suggestedActions: actions(for: "physical_bound_missing_declarations")
+            metricID: metricID
         )
-    }
-
-    private func suggestedActions(
-        _ diagnostics: [PEXExternalExtractorPhysicalBoundsAudit.Diagnostic]
-    ) -> [String] {
-        diagnostics.flatMap(\.suggestedActions)
-    }
-
-    private func actions(for code: String) -> [String] {
-        switch code {
-        case "physical_bound_failed":
-            return ["inspect_external_pex_physical_bounds", "check_extractor_units", "inspect_top_parasitic_nets"]
-        case "physical_bound_missing_observation":
-            return ["inspect_external_extractor_output", "check_parasitic_ir_retention"]
-        case "physical_bound_missing_expectation":
-            return ["complete_external_pex_expected_bounds", "inspect_corpus_manifest"]
-        case "physical_bound_missing_declarations":
-            return ["declare_external_pex_expected_bounds", "inspect_corpus_manifest"]
-        default:
-            return ["inspect_external_pex_case_failures"]
-        }
     }
 
     private func evaluate(

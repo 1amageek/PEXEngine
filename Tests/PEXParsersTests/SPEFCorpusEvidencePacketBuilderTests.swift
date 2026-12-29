@@ -52,7 +52,6 @@ struct SPEFCorpusEvidencePacketBuilderTests {
             $0.component == "spef-corpus-artifacts" && $0.status == .blocked
         })
         #expect(packet.confidence.level == .low)
-        #expect(packet.decisionHints.contains { $0.action == "inspect_spef_corpus_artifact_paths" })
     }
 
     @Test func evidencePacketUsesSafeCorpusCaseNamespaces() throws {
@@ -199,8 +198,7 @@ private func failingCase(fileName: String) -> SPEFCorpus.CaseResult {
             SPEFCorpus.CaseFailure(
                 code: "parse_failed",
                 category: "parse_failure",
-                message: "The SPEF fixture could not be parsed.",
-                suggestedActions: ["inspect_spef_syntax"]
+                message: "The SPEF fixture could not be parsed."
             ),
         ]
     )

@@ -31,7 +31,6 @@ public struct EvidencePacketFromExtractorReportCommand: Sendable {
             print("Packet: \(packet.packetID)")
             print("Backend: \(packet.subject.backendID ?? "unknown")")
             print("Diagnostics: \(packet.diagnostics.count)")
-            print("Decision hints: \(packet.decisionHints.count)")
             if let outputURL {
                 print("Packet path: \(outputURL.path(percentEncoded: false))")
             }

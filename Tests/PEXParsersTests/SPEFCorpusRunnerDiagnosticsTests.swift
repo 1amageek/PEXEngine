@@ -105,8 +105,7 @@ struct SPEFCorpusRunnerDiagnosticsTests {
         #expect(failure.observedDouble == 2e-15)
         #expect(failure.expectedDouble == 3e-15)
         #expect(failure.tolerance == 1e-18)
-        #expect(failure.suggestedActions.contains("check_extractor_units"))
-        #expect(failure.suggestedActions.contains("inspect_top_parasitic_nets"))
+        #expect(failure.message.hasSuffix("expected 3e-15, tolerance 1e-18"))
     }
 
     @Test("SPEF corpus does not qualify an empty fixture manifest")

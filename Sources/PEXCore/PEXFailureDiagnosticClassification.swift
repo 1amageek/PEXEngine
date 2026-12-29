@@ -21,7 +21,6 @@ public struct PEXFailureDiagnosticClassification: Sendable, Hashable, Codable {
     public let metricIDs: [String]
     public let diagnosticIDs: [String]
     public let artifactIDs: [String]
-    public let suggestedActions: [String]
 
     public init(
         classificationID: String,
@@ -34,8 +33,7 @@ public struct PEXFailureDiagnosticClassification: Sendable, Hashable, Codable {
         cornerIDs: [String] = [],
         metricIDs: [String] = [],
         diagnosticIDs: [String] = [],
-        artifactIDs: [String] = [],
-        suggestedActions: [String] = []
+        artifactIDs: [String] = []
     ) {
         self.classificationID = classificationID
         self.failureClass = failureClass
@@ -48,6 +46,5 @@ public struct PEXFailureDiagnosticClassification: Sendable, Hashable, Codable {
         self.metricIDs = Array(Set(metricIDs.filter { !$0.isEmpty })).sorted()
         self.diagnosticIDs = Array(Set(diagnosticIDs.filter { !$0.isEmpty })).sorted()
         self.artifactIDs = Array(Set(artifactIDs.filter { !$0.isEmpty })).sorted()
-        self.suggestedActions = Array(Set(suggestedActions.filter { !$0.isEmpty })).sorted()
     }
 }

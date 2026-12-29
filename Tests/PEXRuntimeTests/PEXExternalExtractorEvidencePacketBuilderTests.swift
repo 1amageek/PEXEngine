@@ -7,7 +7,7 @@ import CircuiteFoundationFoundation
 
 @Suite("PEXExternalExtractorEvidencePacketBuilder")
 struct PEXExternalExtractorEvidencePacketBuilderTests {
-    @Test("External extractor evidence packet classifies mixed failures into decision diagnostics")
+    @Test("External extractor evidence packet classifies mixed failures")
     func evidencePacketClassifiesMixedFailuresIntoDecisionDiagnostics() throws {
         let report = PEXExternalExtractorCorpusReport(
             schemaVersion: 1,
@@ -201,7 +201,6 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
         #expect(physicalDiagnostic.expectedValue == 4.2e-15)
         #expect(physicalDiagnostic.tolerance == 2e-16)
         #expect(physicalDiagnostic.artifactIDs.contains("plate:irPath"))
-        #expect(physicalDiagnostic.suggestedActions.contains("check_extractor_units"))
 
         let normalizationDiagnostic = try #require(packet.diagnostics.first {
             $0.code == "ir_read_failed" && $0.category == "normalization_failure"
@@ -209,18 +208,7 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
         #expect(normalizationDiagnostic.severity == .error)
         #expect(normalizationDiagnostic.observedText == "missing ir/tt.json")
         #expect(normalizationDiagnostic.artifactIDs.isEmpty)
-        #expect(normalizationDiagnostic.suggestedActions.contains("inspect_parasitic_ir_artifact"))
 
-        #expect(packet.decisionHints.contains {
-            $0.action == "check_extractor_units"
-                && $0.relatedDiagnosticIDs.contains(physicalDiagnostic.diagnosticID)
-                && $0.artifactIDs.contains("plate:irPath")
-        })
-        #expect(packet.decisionHints.contains {
-            $0.action == "inspect_parasitic_ir_artifact"
-                && $0.relatedDiagnosticIDs.contains(normalizationDiagnostic.diagnosticID)
-                && $0.artifactIDs.isEmpty
-        })
         #expect(packet.confidence.level == .medium)
         #expect(packet.confidence.uncertainties.contains("The external extractor corpus evaluation did not pass."))
     }
@@ -273,7 +261,7 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
         #expect(normalizedView.summaryAttributes["multiCornerComparisonBasisValues"] == "perCornerTechnology")
     }
 
-    @Test("External extractor evidence packet exposes failure taxonomy for Agent decisions")
+    @Test("External extractor evidence packet exposes the failure taxonomy")
     func evidencePacketExposesFailureTaxonomyForAgentDecisions() throws {
         let report = PEXExternalExtractorCorpusReport(
             schemaVersion: 1,
@@ -424,30 +412,25 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
         #expect(readiness.caseIDs.contains("tool-missing"))
         #expect(readiness.cornerIDs.contains("tt"))
         #expect(readiness.reasonCodes.contains("extract_command_failed"))
-        #expect(readiness.suggestedActions.contains("check_extractor_readiness_before_rerun"))
 
         let processProfile = try classification(.processProfileError, in: packet)
         #expect(processProfile.reasonCodes.contains("process_profile_resolution_failed"))
         #expect(processProfile.caseIDs.contains("profile-missing"))
-        #expect(processProfile.suggestedActions.contains("inspect_process_profile_resolution"))
 
         let parse = try classification(.parseFailure, in: packet)
         #expect(parse.reasonCodes.contains("spef_parse_failed"))
         #expect(parse.caseIDs.contains("parse-failed"))
-        #expect(parse.suggestedActions.contains("verify_output_format"))
 
         let unit = try classification(.unitMismatch, in: packet)
         #expect(unit.metricIDs == ["totalGroundCapF"])
         #expect(unit.caseIDs.contains("unit-scale"))
         #expect(unit.cornerIDs.contains("ff"))
         #expect(unit.artifactIDs.isEmpty)
-        #expect(unit.suggestedActions.contains("check_extractor_units"))
 
         let physical = try classification(.physicalBoundMismatch, in: packet)
         #expect(physical.metricIDs == ["totalResistanceOhm"])
         #expect(physical.caseIDs.contains("physical-mismatch"))
         #expect(physical.cornerIDs.contains("ss"))
-        #expect(physical.suggestedActions.contains("inspect_external_pex_physical_bounds"))
 
         let perCorner = try classification(.perCornerFailure, in: packet)
         #expect(Set(perCorner.caseIDs) == [
@@ -458,12 +441,10 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
             "unit-scale",
         ])
         #expect(Set(perCorner.cornerIDs) == ["ff", "ss", "tt"])
-        #expect(perCorner.suggestedActions.contains("rerun_failed_corners"))
 
         let evaluation = try classification(.evaluationFailure, in: packet)
         #expect(evaluation.caseIDs.contains("unit-scale"))
         #expect(evaluation.reasonCodes.contains("unit_mismatch"))
-        #expect(evaluation.suggestedActions.contains("review_evaluation_policy"))
 
         let normalizedView = try #require(packet.normalizedViews.first {
             $0.viewID == "external-extractor-physical-summary"
@@ -612,8 +593,6 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
                 && $0.caseID == "resistance-missing-tolerance"
                 && $0.metricID == "totalResistanceOhm"
         })
-        #expect(audit.suggestedActions.contains("check_extractor_units"))
-        #expect(audit.suggestedActions.contains("complete_external_pex_expected_bounds"))
 
         let packet = PEXExternalExtractorEvidencePacketBuilder().build(report: report)
         let physicalSummary = try #require(packet.normalizedViews.first {
@@ -697,16 +676,8 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
                 code: "physical_bound_missing_declarations",
                 severity: "warning",
                 caseID: "corpus",
-                metricID: "physical-bounds",
-                suggestedActions: [
-                    "declare_external_pex_expected_bounds",
-                    "inspect_corpus_manifest",
-                ]
+                metricID: "physical-bounds"
             ),
-        ])
-        #expect(audit.suggestedActions == [
-            "declare_external_pex_expected_bounds",
-            "inspect_corpus_manifest",
         ])
     }
 
@@ -741,7 +712,6 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
             $0.code == "physical_bound_missing_declarations"
                 && $0.caseID == "plate-missing-bounds"
                 && $0.metricID == "totalGroundCapF"
-                && $0.suggestedActions.contains("declare_external_pex_expected_bounds")
         })
 
         let undeclaredCase = try #require(audit.caseSummaries.first {
@@ -871,7 +841,7 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
     func physicalBoundsAuditFixtureRegeneratesFromRetainedReport() throws {
         let reportURL = try externalExtractorFixtureURL(named: "pex-real-extractor-report")
         let fixtureURL = try externalExtractorFixtureURL(
-            named: "pex-extractor-physical-bounds-audit-v1"
+            named: "pex-extractor-physical-bounds-audit-v2"
         )
         let report = try JSONDecoder().decode(
             PEXExternalExtractorCorpusReport.self,
@@ -889,6 +859,18 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
         )
 
         #expect(regenerated == expected)
+    }
+
+    @Test("Physical bounds audit rejects the retained previous schema")
+    func physicalBoundsAuditRejectsPreviousSchema() throws {
+        let fixtureURL = try externalExtractorFixtureURL(named: "pex-extractor-physical-bounds-audit-v1")
+        let data = try Data(contentsOf: fixtureURL)
+        #expect {
+            _ = try JSONDecoder().decode(PEXExternalExtractorPhysicalBoundsAudit.self, from: data)
+        } throws: { error in
+            guard case DecodingError.dataCorrupted(let context) = error else { return false }
+            return context.codingPath.last?.stringValue == "schemaVersion"
+        }
     }
 
     @Test("External extractor evidence packet preserves retained artifact hashes")
@@ -968,9 +950,6 @@ struct PEXExternalExtractorEvidencePacketBuilderTests {
             $0.component == "external-extractor-artifacts" && $0.status == .blocked
         })
         #expect(packet.confidence.level == .low)
-        #expect(packet.decisionHints.contains {
-            $0.action == "inspect_external_pex_artifact_paths"
-        })
         #expect(packet.failureClassifications.allSatisfy {
             !$0.artifactIDs.contains("plate:manifestPath") && !$0.artifactIDs.contains("plate:rawSpefPath")
         })

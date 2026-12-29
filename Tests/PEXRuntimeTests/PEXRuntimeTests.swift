@@ -680,6 +680,40 @@ struct PEXRuntimeTests {
         #expect(!report.issues.contains { $0.kind == .failedCornerWithoutEvidence })
     }
 
+    @Test func failedCornerReportsFactsWithoutProposals() async throws {
+        let tempDir = FileManager.default.temporaryDirectory.appending(path: "pex_boundary_\(UUID().uuidString)")
+        defer { removeTemporaryItem(tempDir) }
+        let inputs = try makeInputFiles(in: tempDir)
+        let failures: [(any PEXExtracting, PEXStage)] = [
+            (PartialFailurePEXAdapter(), .backendExecution),
+            (UnsupportedFormatPEXAdapter(), .parsing),
+            (IRPersistenceFailurePEXAdapter(), .persistence),
+        ]
+        for (adapter, stage) in failures {
+            let result = try await makeEngine(adapter: adapter).run(PEXRunRequest(
+                layoutURL: inputs.layoutURL,
+                layoutFormat: .gds,
+                sourceNetlistURL: inputs.netlistURL,
+                sourceNetlistFormat: .spice,
+                topCell: "TESTCELL",
+                corners: [PEXCorner(id: "tt")],
+                technology: .inline(makeTestTech()),
+                backendSelection: PEXBackendSelection(backendID: adapter.backendID),
+                options: .default,
+                workingDirectory: tempDir
+            ))
+
+            #expect(result.status == .failed)
+            let data = try Data(contentsOf: result.manifestURL)
+            #expect(try PEXProposalScanner.proposalPaths(in: data, allowsEmptyCorrections: true).isEmpty)
+            let workspace = PEXRunWorkspace(baseURL: tempDir, runID: result.runID)
+            let manifest = try PEXArtifactStore(workspace: workspace).loadManifest()
+            let failure = try #require(manifest.corners.first?.failure)
+            #expect(failure.stage == stage)
+            #expect(!failure.message.isEmpty)
+        }
+    }
+
     @Test func typedAdapterFailureKindIsPersistedInManifest() async throws {
         let tempDir = FileManager.default.temporaryDirectory.appending(path: "pex_typed_adapter_failure_\(UUID().uuidString)")
         defer { removeTemporaryItem(tempDir) }

@@ -5,7 +5,7 @@ import Testing
 
 @Suite("PEX action domain command")
 struct PEXActionDomainCommandTests {
-    @Test func actionDomainCommandEmitsPEXPlanningOperations() throws {
+    @Test func actionDomainSnapshotDescribesPEXOperations() throws {
         let snapshot = PEXActionDomainExporter().snapshot()
 
         #expect(snapshot.schemaVersion == 1)
@@ -23,18 +23,11 @@ struct PEXActionDomainCommandTests {
         #expect(operationIDs.contains("pex.export-extractor-evidence-packet"))
         #expect(operationIDs.contains("pex.audit-extractor-physical-bounds"))
         #expect(operationIDs.contains("pex.summarize-run"))
-        #expect(operationIDs.contains("pex.metric-recovery-objective"))
 
         let extract = try #require(snapshot.operations.first { $0.operationID == "pex.extract" })
         #expect(extract.maturity == "implemented")
         #expect(extract.producedArtifacts.contains("pex-summary"))
         #expect(extract.verificationGates.contains("pex-artifacts"))
-
-        let recovery = try #require(snapshot.operations.first { $0.operationID == "pex.metric-recovery-objective" })
-        #expect(recovery.maturity == "implemented")
-        #expect(recovery.producedArtifacts.contains("planning-problem"))
-        #expect(recovery.producedArtifacts.contains("pex-metric-recovery-planning-problem"))
-        #expect(recovery.verificationGates.contains("simulation-metric-gate"))
 
         let writeSPEF = try #require(snapshot.operations.first { $0.operationID == "pex.write-spef" })
         #expect(writeSPEF.maturity == "implemented")
@@ -53,7 +46,7 @@ struct PEXActionDomainCommandTests {
         #expect(compareIR.verificationGates.contains("optional-semantic-equivalence"))
     }
 
-    @Test func actionDomainSnapshotPinsEveryOperationContract() throws {
+    @Test func catalogListsOnlyExecutableOperations() throws {
         let snapshot = PEXActionDomainExporter().snapshot()
         let operationIDs = snapshot.operations.map(\.operationID)
 
@@ -69,7 +62,6 @@ struct PEXActionDomainCommandTests {
             "pex.export-extractor-evidence-packet",
             "pex.audit-extractor-physical-bounds",
             "pex.summarize-run",
-            "pex.metric-recovery-objective",
         ]))
 
         for operation in snapshot.operations {
@@ -87,7 +79,7 @@ struct PEXActionDomainCommandTests {
         }
 
         let implemented = snapshot.operations.filter { $0.maturity == "implemented" }
-        #expect(implemented.count == 11)
+        #expect(implemented.count == snapshot.operations.count)
         for operation in implemented {
             let gates = Set(operation.verificationGates)
             #expect(
@@ -104,12 +96,7 @@ struct PEXActionDomainCommandTests {
         let extract = try #require(snapshot.operations.first { $0.operationID == "pex.extract" })
         #expect(Set(extract.inputRefs) == Set(["layout-ref", "source-netlist-ref", "technology-ref", "corner-set"]))
         #expect(Set(extract.producedArtifacts).isSuperset(of: ["pex-artifact-manifest", "parasitic-ir", "pex-summary"]))
-        #expect(Set(extract.verificationGates).isSuperset(of: [
-            "tool-trust",
-            "pex-artifacts",
-            "pex-flow-artifacts",
-            "artifact-integrity",
-        ]))
+        #expect(extract.verificationGates == ["pex-artifacts", "artifact-integrity"])
 
         let writeSPEF = try #require(snapshot.operations.first { $0.operationID == "pex.write-spef" })
         #expect(writeSPEF.effects.contains("spef-produced"))
@@ -140,20 +127,10 @@ struct PEXActionDomainCommandTests {
         #expect(summarize.effects.contains("worst-corner-identified"))
         #expect(summarize.verificationGates == ["artifact-integrity"])
 
-        let recovery = try #require(snapshot.operations.first { $0.operationID == "pex.metric-recovery-objective" })
-        #expect(recovery.maturity == "implemented")
-        #expect(Set(recovery.inputRefs).isSuperset(of: [
-            "pex-summary",
-            "pex-ir-comparison-report",
-            "post-layout-metric-report",
-            "source-netlist-ref",
-            "layout-ref",
-        ]))
-        #expect(Set(recovery.verificationGates).isSuperset(of: [
-            "simulation-metric-gate",
-            "pex-summary-gate",
-            "artifact-integrity",
-        ]))
+        let claims = snapshot.operations.flatMap { $0.effects + $0.producedArtifacts + $0.verificationGates }
+        for foreignClaim in ["planning", "objective", "approval", "review", "tool-trust", "flow-artifacts", "agent"] {
+            #expect(!claims.contains { $0.contains(foreignClaim) }, "Catalog claims \(foreignClaim)")
+        }
     }
 
     @Test func actionDomainCommandParsesJSONFlag() throws {

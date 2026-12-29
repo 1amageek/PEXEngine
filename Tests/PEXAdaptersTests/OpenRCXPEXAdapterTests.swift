@@ -19,6 +19,7 @@ struct OpenRCXPEXAdapterTests {
 
         #expect(readiness.status == .blocked)
         #expect(readiness.diagnostics.contains { $0.code == "extractor_toolchain_missing" })
+        #expect(readiness.suggestedActions == ["set_OPENROAD_BIN"])
     }
 
     @Test("OpenRCX toolchain requires a profile-declared library LEF")

@@ -27,11 +27,9 @@ public struct MockPEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
                     diagnosticID: "mock-adapter:synthetic-output",
                     code: "synthetic_extractor",
                     severity: .info,
-                    message: "Mock PEX output is deterministic test material and is not physical signoff evidence.",
-                    suggestedActions: ["use_external_extractor_for_physical_signoff"]
+                    message: "Mock PEX output is deterministic test material and is not physical signoff evidence."
                 )
-            ],
-            suggestedActions: ["use_external_extractor_for_physical_signoff"]
+            ]
         )
     }
 

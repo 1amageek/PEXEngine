@@ -19,8 +19,7 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
                 .add(
                     reasonCode: "readiness_\(readinessItem.status.rawValue)",
                     severity: readinessItem.status == .blocked ? .blocked : .warning,
-                    artifactIDs: readinessItem.artifactIDs,
-                    suggestedActions: readinessItem.suggestedActions
+                    artifactIDs: readinessItem.artifactIDs
                 )
         }
 
@@ -31,8 +30,7 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
                     .add(
                         diagnostic: diagnostic,
                         caseResult: caseResult,
-                        metricIDs: metricIDs(for: diagnostic, caseResult: caseResult),
-                        suggestedActions: suggestedActions(for: failureClass)
+                        metricIDs: metricIDs(for: diagnostic, caseResult: caseResult)
                     )
             }
         }
@@ -45,8 +43,7 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
                     caseID: caseResult.caseID,
                     cornerID: caseResult.corner,
                     metricIDs: caseResult.failures.compactMap(\.metric),
-                    artifactIDs: artifactIDs(caseResult),
-                    suggestedActions: suggestedActions(for: .perCornerFailure)
+                    artifactIDs: artifactIDs(caseResult)
                 )
         }
 
@@ -56,8 +53,7 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
                     reasonCodes: [failure.failureCode, failure.code].compactMap { $0 },
                     severity: .error,
                     caseID: failure.caseID,
-                    cornerID: failure.caseID.flatMap { casesByID[$0]?.corner },
-                    suggestedActions: suggestedActions(for: .evaluationFailure)
+                    cornerID: failure.caseID.flatMap { casesByID[$0]?.corner }
                 )
         }
 
@@ -133,27 +129,6 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
         return ids
     }
 
-    private func suggestedActions(for failureClass: PEXFailureDiagnosticClass) -> [String] {
-        switch failureClass {
-        case .missingExtractorReadiness:
-            return ["check_extractor_readiness_before_rerun", "inspect_extractor_command_output"]
-        case .processProfileError:
-            return ["inspect_process_profile_resolution", "inspect_pdk_and_technology_inputs"]
-        case .parseFailure:
-            return ["inspect_extractor_raw_output", "verify_output_format", "rerun_adapter_with_diagnostics"]
-        case .unitMismatch:
-            return ["check_extractor_units", "inspect_layer_unit_scaling", "compare_against_physical_bounds"]
-        case .physicalBoundMismatch:
-            return ["inspect_external_pex_physical_bounds", "inspect_top_parasitic_nets", "check_extractor_units"]
-        case .perCornerFailure:
-            return ["inspect_failed_corner_artifacts", "compare_corner_configuration", "rerun_failed_corners"]
-        case .evaluationFailure:
-            return ["inspect_external_pex_case_failures", "review_evaluation_policy"]
-        case .externalExtractorFailure:
-            return ["inspect_external_pex_case_failures"]
-        }
-    }
-
     private struct Accumulator: Sendable {
         let failureClass: PEXFailureDiagnosticClass
         var severity: PEXEvidenceSeverity = .info
@@ -163,13 +138,11 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
         var metricIDs: [String] = []
         var diagnosticIDs: [String] = []
         var artifactIDs: [String] = []
-        var suggestedActions: [String] = []
 
         mutating func add(
             diagnostic: PEXEvidenceDiagnostic,
             caseResult: PEXExternalExtractorCorpusReport.CaseResult?,
-            metricIDs: [String],
-            suggestedActions: [String]
+            metricIDs: [String]
         ) {
             add(
                 reasonCodes: [diagnostic.code],
@@ -178,22 +151,19 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
                 cornerID: caseResult?.corner,
                 metricIDs: metricIDs,
                 diagnosticIDs: [diagnostic.diagnosticID],
-                artifactIDs: diagnostic.artifactIDs,
-                suggestedActions: diagnostic.suggestedActions + suggestedActions
+                artifactIDs: diagnostic.artifactIDs
             )
         }
 
         mutating func add(
             reasonCode: String,
             severity: PEXEvidenceSeverity,
-            artifactIDs: [String],
-            suggestedActions: [String]
+            artifactIDs: [String]
         ) {
             add(
                 reasonCodes: [reasonCode],
                 severity: severity,
-                artifactIDs: artifactIDs,
-                suggestedActions: suggestedActions
+                artifactIDs: artifactIDs
             )
         }
 
@@ -204,8 +174,7 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
             cornerID: String? = nil,
             metricIDs: [String] = [],
             diagnosticIDs: [String] = [],
-            artifactIDs: [String] = [],
-            suggestedActions: [String] = []
+            artifactIDs: [String] = []
         ) {
             self.severity = maxSeverity(self.severity, severity)
             self.reasonCodes.append(contentsOf: reasonCodes.compactMap { $0 })
@@ -218,7 +187,6 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
             self.metricIDs.append(contentsOf: metricIDs)
             self.diagnosticIDs.append(contentsOf: diagnosticIDs)
             self.artifactIDs.append(contentsOf: artifactIDs)
-            self.suggestedActions.append(contentsOf: suggestedActions)
         }
 
         func classification(backendID: String) -> PEXFailureDiagnosticClassification {
@@ -232,8 +200,7 @@ public struct PEXExternalExtractorFailureDiagnosticClassifier: Sendable {
                 cornerIDs: cornerIDs,
                 metricIDs: metricIDs,
                 diagnosticIDs: diagnosticIDs,
-                artifactIDs: artifactIDs,
-                suggestedActions: suggestedActions
+                artifactIDs: artifactIDs
             )
         }
 

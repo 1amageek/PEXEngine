@@ -6,6 +6,9 @@ public struct PEXExtractorToolReadiness: Sendable, Codable, Hashable {
     public let processProfile: PEXProcessProfileReference?
     public let capabilities: PEXBackendCapabilities?
     public let diagnostics: [PEXExtractorDiagnostic]
+    /// The controls or inputs that the caller left unset or unresolvable.
+    ///
+    /// Empty for every other condition. The values never recommend a next step.
     public let suggestedActions: [String]
 
     public init(

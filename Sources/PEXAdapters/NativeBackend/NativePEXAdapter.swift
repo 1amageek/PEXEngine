@@ -44,7 +44,7 @@ public struct NativePEXAdapter: PEXExtracting, PEXAdapterReadinessProviding {
     public func toolReadiness(processProfile: PEXProcessProfileReference?) -> PEXExtractorToolReadiness {
         .init(backendID: backendID, status: .ready,
             reason: "Native CPU implementation is linked; each run admits its exact model, configuration, inputs and image.",
-            processProfile: processProfile, capabilities: capabilities, diagnostics: [], suggestedActions: [])
+            processProfile: processProfile, capabilities: capabilities, diagnostics: [])
     }
     public func supportsCornerSweep(corners: [PEXCorner], processProfile: PEXProcessProfileReference?) -> Bool { true }
 

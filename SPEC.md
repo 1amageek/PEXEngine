@@ -697,3 +697,63 @@ not qualify the production driver, certify other geometries or adjust exports.
   Check a complete match, missing and rewired pins, swapped rail roles,
   alias collisions and unchanged signal observations through the public preparer.
   Recheck actual routed extraction and retained evidence across RC corners.
+- AC-012: Outputs report facts and verdicts only, as section 20 requires.
+
+## 20. Tool and agent responsibility
+
+PEXEngine extracts, parses, compares and reports. Its caller, an agent or a person,
+decides what a parasitic means for the design and what to change. The package remains
+fully useful to a developer when no agent exists.
+
+| Subject | Caller decides | PEXEngine returns |
+|---|---|---|
+| Extraction | Layout, netlist, technology, corners, backend, mode and limits | Parasitics and artifacts for exactly those inputs, or a typed failure |
+| Failed corner | Cause, new inputs, and whether to use `retry` | Corner, stage, failure kind, message and captured artifacts |
+| Comparison | Baseline, candidate, tolerances and equivalence mode | Differences, exceeded limits with observed value and limit, and the verdict |
+| Corpus and bounds | Cases, expected values, tolerances and policy | Observations, mismatches and missing declarations |
+| Post-layout metrics | Specification, layout or sizing change | Measured parasitics, net summaries and corner spreads |
+
+`retry` re-executes only the failed corners of the run the caller names, with that
+run's captured inputs. It never changes an input, option or limit.
+
+### 20.1 Failure facts
+
+No output proposes a layout, sizing, technology, option, limit, corpus or extractor
+change, and none ranks or schedules work. There is no recovery objective, planning
+problem, candidate action, decision hint, priority or value to try. A fact that exists
+only as advice is reported as a fact or omitted.
+
+`suggestedActions` exists only on tool readiness and extractor diagnostics. It names
+the control or input that the caller left unset or unresolvable: `set_MAGIC_BIN` and
+`set_PDK_ROOT` when no Magic toolchain resolves, `set_OPENROAD_BIN` when no OpenROAD
+executable is given, and `provide_openrcx_process_profile` when the profile is absent.
+Every other diagnostic leaves it empty. Malformed SPEF, unreadable files, digest
+mismatches and unknown options name their defect in the typed error or failure message.
+
+Evidence confidence classifies retained evidence only. It is neither confidence in a
+change nor an authorization.
+
+### 20.2 Operation catalog
+
+The catalog lists only operations with a public PEXEngine entry point, owned by
+PEXEngine. It contains no recovery, planning or approval operation. It claims no
+artifact, effect or gate that belongs to another product.
+
+### 20.3 Removed surfaces
+
+`metric-recovery-objective` fails as an unknown command, without an alias. Artifact
+manifests, evidence packets, SPEF corpus reports and physical-bounds audits use a new
+schema version, and their readers refuse the previous one. External extractor reports
+keep their version because their shape is unchanged.
+
+### 20.4 Acceptance
+
+| Owner | Verification |
+|---|---|
+| Runtime | `failedCornerReportsFactsWithoutProposals` runs a failing extraction and scans the persisted manifest |
+| Corpus evidence | `failingSPEFCorpusReportsFactsWithoutProposals` and `failingExtractorEvidenceReportsFactsWithoutProposals` scan every encoded key of the reports, packets and audit |
+| Comparison | `exceededComparisonLimitsAreFacts` checks observed values, limits and the verdict |
+| Input contract | `missingToolControlsAreNamed` pins the exact corrections. `malformedSPEFNamesItsDefect` checks the parse failure |
+| CLI | `removedMetricRecoveryCommandIsUnknown` |
+| Catalog | `catalogListsOnlyExecutableOperations` pins the exact operation IDs and claims |
+| Schemas | `persistedFormatsRejectProposalEraSchemas`, `proposalEraFixtureIsRejected` and `manifestDecoderRejectsPreviousSchema` |

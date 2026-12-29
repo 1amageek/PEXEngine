@@ -152,11 +152,9 @@ public struct DoctorCommand: Sendable {
                     diagnosticID: "\(adapter.backendID):readiness-provider-missing",
                     code: "readiness_provider_missing",
                     severity: .warning,
-                    message: "Backend can be listed, but tool readiness cannot be inspected before execution.",
-                    suggestedActions: ["run_backend_with_artifact_capture"]
+                    message: "Backend can be listed, but tool readiness cannot be inspected before execution."
                 )
-            ],
-            suggestedActions: ["run_backend_with_artifact_capture"]
+            ]
         )
     }
 }

@@ -64,9 +64,6 @@ public enum CLIRouter {
                 if !correlation.passed {
                     terminate(exitCode(for: .irValidationFailed))
                 }
-            case "metric-recovery-objective":
-                let cmd = try MetricRecoveryObjectiveCommand(arguments: Array(arguments.dropFirst()))
-                try await cmd.run()
             case "validate-tech":
                 let cmd = try ValidateTechCommand(arguments: Array(arguments.dropFirst()))
                 try await cmd.run()
@@ -221,14 +218,14 @@ public enum CLIRouter {
             --json                 Output export as JSON
 
           evidence-packet-from-corpus-report
-                          Export Agent-readable PEX evidence packet from a SPEF corpus report
+                          Export a PEX evidence packet from a SPEF corpus report
             --report <path>        SPEF corpus report JSON
             --out <path>           Write packet JSON
             --packet-id <id>       Override packet ID
             --json                 Output packet as JSON
 
           evidence-packet-from-extractor-report
-                          Export Agent-readable PEX evidence packet from a real extractor report
+                          Export a PEX evidence packet from a real extractor report
             --report <path>        PEX real extractor report JSON
             --out <path>           Write packet JSON
             --packet-id <id>       Override packet ID
@@ -250,18 +247,6 @@ public enum CLIRouter {
             --correlation-id <id>  Stable correlation identifier
             --out <path>           Write canonical immutable correlation JSON
             --json                 Output correlation JSON
-
-          metric-recovery-objective
-                          Create Agent-readable PEX recovery planning material
-            --summary <path>        PEX summary JSON
-            --comparison <path>     Optional PEX IR comparison report JSON
-            --metric-report <path>  Optional post-layout metric report JSON
-            --layout <path>         Optional layout reference
-            --source-netlist <path> Optional source netlist reference
-            --technology <path>     Optional technology reference
-            --out <path>            Write planning problem JSON
-            --problem-id <id>       Override problem ID
-            --json                  Output planning problem as JSON
 
           validate-tech   Validate a technology file
             --technology <path>   Path to technology JSON file

@@ -141,7 +141,43 @@ struct MagicPEXAdapterTests {
         #expect(readiness.backendID == "magic")
         #expect(readiness.status == .blocked)
         #expect(readiness.diagnostics.contains { $0.code == "extractor_toolchain_missing" })
-        #expect(readiness.suggestedActions.contains("run_pex_doctor"))
+        #expect(readiness.suggestedActions == ["set_MAGIC_BIN", "set_PDK_ROOT"])
+        #expect(readiness.diagnostics.allSatisfy { $0.suggestedActions == readiness.suggestedActions })
+    }
+
+    @Test("Readiness names only the controls that the caller left unset")
+    func missingToolControlsAreNamed() {
+        let magic = MagicPEXAdapter(toolchain: nil).toolReadiness(processProfile: nil)
+        #expect(magic.suggestedActions == ["set_MAGIC_BIN", "set_PDK_ROOT"])
+
+        let openRCX = OpenRCXPEXAdapter(toolchain: nil).toolReadiness(processProfile: nil)
+        #expect(openRCX.status == .blocked)
+        #expect(openRCX.suggestedActions == ["provide_openrcx_process_profile"])
+
+        let executable = URL(filePath: "/nonexistent/openroad")
+        let unresolved = OpenRCXPEXAdapter(toolchain: OpenRCXToolchain(
+            openROADExecutableURL: executable,
+            technologyLEFURL: executable,
+            libraryLEFURLs: [],
+            extractionRulesURL: executable
+        )).toolReadiness(processProfile: PEXProcessProfileReference())
+        #expect(unresolved.status == .blocked)
+        #expect(unresolved.reason.contains("/nonexistent/openroad"))
+        #expect(unresolved.suggestedActions.isEmpty)
+        #expect(unresolved.diagnostics.allSatisfy { $0.suggestedActions.isEmpty })
+
+        let invalidDeck = MagicPEXAdapter(toolchain: MagicToolchain(
+            magicExecutableURL: executable,
+            rcFileURL: executable,
+            pdkRoot: "/nonexistent",
+            profileID: "profile",
+            pdkID: "pdk",
+            requirementID: MagicToolchain.magicRequirementID
+        )).toolReadiness(processProfile: PEXProcessProfileReference(primaryDeckPath: "/nonexistent/deck.magicrc"))
+        #expect(invalidDeck.status == .blocked)
+        #expect(invalidDeck.reason.contains("/nonexistent/deck.magicrc"))
+        #expect(invalidDeck.suggestedActions.isEmpty)
+        #expect(invalidDeck.diagnostics.allSatisfy { $0.suggestedActions.isEmpty })
     }
 
     @Test("Distinct profile-declared corner decks enable a real Magic sweep")

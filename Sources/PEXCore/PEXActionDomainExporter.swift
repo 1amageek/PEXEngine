@@ -1,3 +1,4 @@
+/// Exports the operations that PEXEngine executes through a public entry point.
 public struct PEXActionDomainExporter: Sendable {
     public init() {}
 
@@ -16,7 +17,6 @@ public struct PEXActionDomainExporter: Sendable {
                 exportExtractorEvidencePacketOperation(),
                 auditExtractorPhysicalBoundsOperation(),
                 summarizeRunOperation(),
-                metricRecoveryObjectiveOperation(),
             ]
         )
     }
@@ -29,7 +29,7 @@ public struct PEXActionDomainExporter: Sendable {
             preconditions: ["top-cell-known", "backend-available", "technology-resolved"],
             effects: ["pex-run-produced", "parasitic-ir-produced", "spef-or-native-output-produced"],
             producedArtifacts: ["pex-artifact-manifest", "parasitic-ir", "spef", "pex-summary"],
-            verificationGates: ["tool-trust", "pex-artifacts", "pex-flow-artifacts", "artifact-integrity"],
+            verificationGates: ["pex-artifacts", "artifact-integrity"],
             reversible: true
         )
     }
@@ -122,7 +122,7 @@ public struct PEXActionDomainExporter: Sendable {
             maturity: "implemented",
             inputRefs: ["pex-spef-corpus-report"],
             preconditions: ["corpus-report-readable"],
-            effects: ["agent-readable-evidence-packet-produced"],
+            effects: ["evidence-packet-produced"],
             producedArtifacts: ["pex-evidence-packet"],
             verificationGates: ["schema-validation", "diagnostic-material-completeness"],
             reversible: true
@@ -135,7 +135,7 @@ public struct PEXActionDomainExporter: Sendable {
             maturity: "implemented",
             inputRefs: ["pex-real-extractor-report"],
             preconditions: ["extractor-report-readable"],
-            effects: ["agent-readable-extractor-evidence-packet-produced"],
+            effects: ["extractor-evidence-packet-produced"],
             producedArtifacts: ["pex-evidence-packet"],
             verificationGates: ["schema-validation", "physical-metric-diagnostics", "readiness-material-completeness"],
             reversible: true
@@ -164,19 +164,6 @@ public struct PEXActionDomainExporter: Sendable {
             effects: ["top-net-summary-produced", "multi-corner-spread-produced", "worst-corner-identified"],
             producedArtifacts: ["pex-summary"],
             verificationGates: ["artifact-integrity"],
-            reversible: true
-        )
-    }
-
-    private func metricRecoveryObjectiveOperation() -> PEXActionDomainOperation {
-        PEXActionDomainOperation(
-            operationID: "pex.metric-recovery-objective",
-            maturity: "implemented",
-            inputRefs: ["pex-summary", "pex-ir-comparison-report", "post-layout-metric-report", "source-netlist-ref", "layout-ref"],
-            preconditions: ["metric-regression-detected", "parasitic-hotspot-identifiable"],
-            effects: ["planning-objective-created", "candidate-layout-or-sizing-actions-bounded", "hotspot-evidence-linked"],
-            producedArtifacts: ["planning-problem", "pex-metric-recovery-planning-problem"],
-            verificationGates: ["schema-validation", "simulation-metric-gate", "pex-summary-gate", "artifact-integrity"],
             reversible: true
         )
     }

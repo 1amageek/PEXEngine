@@ -20,7 +20,6 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
                 from: report,
                 contexts: contexts
             )
-        let decisionHints = decisionHints(from: report, diagnostics: diagnostics, manifestArtifactID: manifestArtifactID)
 
         return PEXEvidencePacket(
             packetID: packetID ?? defaultPacketID(report: report),
@@ -33,7 +32,7 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
                 backendID: inferredBackendID(report)
             ),
             intent: PEXEvidenceIntent(
-                summary: "Expose retained SPEF corpus observations as PEX decision material.",
+                summary: "Expose retained SPEF corpus observations as PEX evidence.",
                 designContext: "Corpus-level parser and physical-value evaluation for extracted parasitic data.",
                 requestedObservations: [
                     "coverage-tags",
@@ -53,7 +52,6 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
             metrics: metrics(report: report, manifestArtifactID: manifestArtifactID),
             diagnostics: diagnostics,
             confidence: confidence(report: report, diagnostics: diagnostics),
-            decisionHints: decisionHints,
             coverageTags: report.summary.coverageTagCounts.keys.sorted(),
             relatedEvidenceIDs: []
         )
@@ -184,11 +182,7 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
             PEXEvidenceReadiness(
                 component: "external-extractor-execution",
                 status: .unknown,
-                reason: "This packet describes retained extractor output; it does not prove that the extractor can run on this machine.",
-                suggestedActions: [
-                    "check_extractor_readiness_before_rerun",
-                    "inspect_source_artifact_provenance",
-                ]
+                reason: "This packet describes retained extractor output; it does not prove that the extractor can run on this machine."
             ),
         ]
         let artifactIntegrityDiagnostics = diagnostics.filter { $0.category == "artifact_integrity" }
@@ -197,8 +191,7 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
                 component: "spef-corpus-artifacts",
                 status: .blocked,
                 reason: "One or more retained SPEF corpus artifact references or case namespaces are unsafe to trust.",
-                artifactIDs: artifactIntegrityDiagnostics.flatMap(\.artifactIDs),
-                suggestedActions: artifactIntegritySuggestedActions()
+                artifactIDs: artifactIntegrityDiagnostics.flatMap(\.artifactIDs)
             ))
         }
         return readiness
@@ -274,8 +267,7 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
                     observedValue: failure.observedDouble,
                     expectedValue: failure.expectedDouble,
                     tolerance: failure.tolerance,
-                    artifactIDs: artifactIDs,
-                    suggestedActions: failure.suggestedActions
+                    artifactIDs: artifactIDs
                 ))
             }
         }
@@ -307,14 +299,13 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
             "Lowered parasitic totals are normalized into canonical units.",
         ]
         var uncertainties: [String] = [
-            "The packet is decision material; it does not select the repair action.",
             "Retained SPEF output does not prove local extractor readiness.",
         ]
 
         if report.evaluation.passed {
             strengths.append("Evaluation policy passed for the retained corpus.")
         } else {
-            uncertainties.append("Evaluation policy did not pass; inspect diagnostics before using the corpus as positive evidence.")
+            uncertainties.append("Evaluation policy did not pass.")
         }
 
         if report.summary.coverageTagCounts["pex.physical-value"] != nil {
@@ -326,7 +317,7 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
         let level: PEXEvidenceConfidenceLevel
         if diagnostics.contains(where: { $0.category == "artifact_integrity" }) {
             level = .low
-            uncertainties.append("Artifact integrity diagnostics block direct trust in retained SPEF corpus decision material.")
+            uncertainties.append("Artifact integrity diagnostics block direct trust in the retained SPEF corpus evidence.")
         } else if diagnostics.isEmpty && report.evaluation.passed {
             level = .high
         } else if report.summary.caseCount > 0 {
@@ -341,44 +332,6 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
             strengths: strengths,
             uncertainties: uncertainties
         )
-    }
-
-    private func decisionHints(
-        from report: SPEFCorpus.Report,
-        diagnostics: [PEXEvidenceDiagnostic],
-        manifestArtifactID: String?
-    ) -> [PEXEvidenceDecisionHint] {
-        if diagnostics.isEmpty {
-            return [
-                PEXEvidenceDecisionHint(
-                    hintID: "inspect-physical-impact",
-                    priority: .normal,
-                    action: "compare_physical_metrics_against_design_intent",
-                    rationale: "The retained corpus passed; the next useful analysis is whether the observed parasitics matter for the design objective.",
-                    artifactIDs: manifestArtifactID.map { [$0] } ?? []
-                )
-            ]
-        }
-
-        let actionDiagnostics = diagnostics.flatMap { diagnostic -> [(action: String, diagnostic: PEXEvidenceDiagnostic)] in
-            let actions = diagnostic.suggestedActions.isEmpty
-                ? ["inspect_diagnostic_context"]
-                : diagnostic.suggestedActions
-            return actions.map { ($0, diagnostic) }
-        }
-        let actionToDiagnostics = Dictionary(grouping: actionDiagnostics, by: \.action)
-
-        return actionToDiagnostics.keys.sorted().map { action in
-            let relatedDiagnostics = (actionToDiagnostics[action] ?? []).map(\.diagnostic)
-            return PEXEvidenceDecisionHint(
-                hintID: "diagnostic-action:\(sanitizedIdentifierToken(action))",
-                priority: .high,
-                action: action,
-                rationale: "One or more retained PEX diagnostics point to this inspection handle.",
-                relatedDiagnosticIDs: relatedDiagnostics.map(\.diagnosticID),
-                artifactIDs: relatedDiagnostics.flatMap(\.artifactIDs)
-            )
-        }
     }
 
     private func caseIDValidationFailure(_ rawCaseID: String) -> String? {
@@ -458,8 +411,7 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
             severity: .blocked,
             message: reason,
             caseID: caseKey,
-            observedText: rawCaseID,
-            suggestedActions: artifactIntegritySuggestedActions()
+            observedText: rawCaseID
         )
     }
 
@@ -474,16 +426,8 @@ public struct SPEFCorpusEvidencePacketBuilder: Sendable {
             category: "artifact_integrity",
             severity: .blocked,
             message: "The SPEF corpus artifact reference is not safe to trust: \(reason)",
-            observedText: rawPath,
-            suggestedActions: artifactIntegritySuggestedActions()
+            observedText: rawPath
         )
-    }
-
-    private func artifactIntegritySuggestedActions() -> [String] {
-        [
-            "inspect_spef_corpus_artifact_paths",
-            "regenerate_spef_corpus_report",
-        ]
     }
 
     private func sanitizedCaseIdentifierToken(_ value: String) -> String {

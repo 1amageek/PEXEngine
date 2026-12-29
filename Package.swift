@@ -91,7 +91,10 @@ let package = Package(
                 .product(name: "CircuiteFoundation", package: "CircuiteFoundation"),
                 .product(name: "CircuiteFoundationFoundation", package: "CircuiteFoundation"),
             ],
-            resources: [.copy("Fixtures/pex-evidence-packet-v3.json")]
+            resources: [
+                .copy("Fixtures/pex-evidence-packet-v3.json"),
+                .copy("Fixtures/pex-evidence-packet-v4.json"),
+            ]
         ),
         .testTarget(name: "PEXNativeTests", dependencies: [
             "PEXNative", "PEXCore", "PEXParsers",
@@ -149,7 +152,10 @@ let package = Package(
                 .product(name: "CircuiteFoundation", package: "CircuiteFoundation"),
                 .product(name: "CircuiteFoundationFoundation", package: "CircuiteFoundation"),
             ],
-            resources: [.copy("Fixtures/pex-artifact-manifest-v5.json")]
+            resources: [
+                .copy("Fixtures/pex-artifact-manifest-v5.json"),
+                .copy("Fixtures/pex-artifact-manifest-v6.json"),
+            ]
         ),
         .testTarget(
             name: "PEXRuntimeTests",

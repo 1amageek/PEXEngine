@@ -139,8 +139,7 @@ private struct TechnologyObservingAdapter: PEXExtracting, PEXAdapterReadinessPro
             reason: "Technology observing test adapter is available.",
             processProfile: processProfile,
             capabilities: capabilities,
-            diagnostics: [],
-            suggestedActions: []
+            diagnostics: []
         )
     }
 

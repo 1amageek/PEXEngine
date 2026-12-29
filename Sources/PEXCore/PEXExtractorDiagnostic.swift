@@ -10,6 +10,9 @@ public struct PEXExtractorDiagnostic: Sendable, Codable, Hashable {
     public let code: String
     public let severity: PEXExtractorDiagnosticSeverity
     public let message: String
+    /// The controls or inputs that the caller left unset or unresolvable.
+    ///
+    /// Empty for every other condition. The values never recommend a next step.
     public let suggestedActions: [String]
 
     public init(

@@ -40,7 +40,7 @@ struct PEXCLIDiagnosticCommandTests {
             #expect(magic.readiness.diagnostics.contains {
                 $0.code == "extractor_toolchain_missing" && $0.severity == .blocked
             })
-            #expect(!magic.readiness.suggestedActions.isEmpty)
+            #expect(magic.readiness.suggestedActions == ["set_MAGIC_BIN", "set_PDK_ROOT"])
         }
     }
 

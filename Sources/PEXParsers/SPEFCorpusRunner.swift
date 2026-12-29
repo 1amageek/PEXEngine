@@ -258,11 +258,7 @@ public struct SPEFCorpusRunner: Sendable {
             return .failure(SPEFCorpus.CaseFailure(
                 code: "fixture_read_failed",
                 category: "fixture_io",
-                message: "Failed to read fixture \(fixture.fileName): \(error)",
-                suggestedActions: [
-                    "check_fixture_path",
-                    "verify_manifest_fixture_directory",
-                ]
+                message: "Failed to read fixture \(fixture.fileName): \(error)"
             ))
         }
     }
@@ -279,11 +275,7 @@ public struct SPEFCorpusRunner: Sendable {
                 category: "provenance_mismatch",
                 message: "Fixture SHA-256 does not match manifest for \(fixture.fileName)",
                 observedText: actualHash,
-                expectedText: fixture.sha256,
-                suggestedActions: [
-                    "verify_fixture_source_commit",
-                    "refresh_fixture_manifest_hash",
-                ]
+                expectedText: fixture.sha256
             ))
         }
         if data.count != fixture.byteCount {
@@ -292,11 +284,7 @@ public struct SPEFCorpusRunner: Sendable {
                 category: "provenance_mismatch",
                 message: "Fixture byte count does not match manifest for \(fixture.fileName)",
                 observedText: "\(data.count)",
-                expectedText: "\(fixture.byteCount)",
-                suggestedActions: [
-                    "verify_fixture_source_commit",
-                    "refresh_fixture_manifest_hash",
-                ]
+                expectedText: "\(fixture.byteCount)"
             ))
         }
         return failures
@@ -310,11 +298,7 @@ public struct SPEFCorpusRunner: Sendable {
             return .failure(SPEFCorpus.CaseFailure(
                 code: "fixture_utf8_decode_failed",
                 category: "fixture_io",
-                message: "Fixture \(fixture.fileName) is not valid UTF-8 text",
-                suggestedActions: [
-                    "check_fixture_encoding",
-                    "regenerate_spef_as_utf8",
-                ]
+                message: "Fixture \(fixture.fileName) is not valid UTF-8 text"
             ))
         }
         return .success(source)
@@ -332,12 +316,7 @@ public struct SPEFCorpusRunner: Sendable {
                 code: "parse_failed",
                 category: "parse_failure",
                 message: "SPEF parse failed for \(fileName): \(error)",
-                observedText: "\(error)",
-                suggestedActions: [
-                    "inspect_spef_syntax",
-                    "check_extractor_spef_dialect",
-                    "reduce_to_minimal_parse_case",
-                ]
+                observedText: "\(error)"
             ))
         }
     }
@@ -354,11 +333,7 @@ public struct SPEFCorpusRunner: Sendable {
                 category: "structure_mismatch",
                 message: "Parsed design name does not match manifest for \(fixture.fileName)",
                 observedText: tree.header.designName,
-                expectedText: fixture.designName,
-                suggestedActions: [
-                    "verify_fixture_manifest_design_name",
-                    "check_spef_design_header",
-                ]
+                expectedText: fixture.designName
             ))
         }
         if observed != fixture.parseSummary {
@@ -367,11 +342,7 @@ public struct SPEFCorpusRunner: Sendable {
                 category: "structure_mismatch",
                 message: "Parsed SPEF structural counts do not match manifest for \(fixture.fileName)",
                 observedText: "\(observed)",
-                expectedText: "\(fixture.parseSummary)",
-                suggestedActions: [
-                    "inspect_spef_structure_sections",
-                    "verify_fixture_manifest_parse_summary",
-                ]
+                expectedText: "\(fixture.parseSummary)"
             ))
         }
         return failures
@@ -388,12 +359,7 @@ public struct SPEFCorpusRunner: Sendable {
                 code: "lowering_failed",
                 category: "lowering_failure",
                 message: "SPEF lowering failed for \(fileName): \(error)",
-                observedText: "\(error)",
-                suggestedActions: [
-                    "inspect_name_map_and_node_references",
-                    "check_coupling_cap_reciprocity",
-                    "reduce_to_minimal_lowering_case",
-                ]
+                observedText: "\(error)"
             ))
         }
     }
@@ -409,11 +375,7 @@ public struct SPEFCorpusRunner: Sendable {
                 category: "ir_validation",
                 message: "Lowered ParasiticIR has \(errorCount) validation errors for \(fileName)",
                 observedText: "\(errorCount)",
-                expectedText: "0",
-                suggestedActions: [
-                    "inspect_lowered_parasitic_ir",
-                    "check_unit_normalization",
-                ]
+                expectedText: "0"
             )
         ]
     }
@@ -556,11 +518,7 @@ public struct SPEFCorpusRunner: Sendable {
             category: "physical_structure_mismatch",
             message: "\(fileName): observed \(observed), expected \(expected)",
             observedText: "\(observed)",
-            expectedText: "\(expected)",
-            suggestedActions: [
-                "verify_fixture_manifest_lowered_summary",
-                "inspect_lowered_parasitic_ir",
-            ]
+            expectedText: "\(expected)"
         ))
     }
 
@@ -579,12 +537,7 @@ public struct SPEFCorpusRunner: Sendable {
             message: "\(fileName): observed \(observed), expected \(expected), tolerance \(tolerance)",
             observedDouble: observed,
             expectedDouble: expected,
-            tolerance: tolerance,
-            suggestedActions: [
-                "verify_fixture_manifest_physical_bounds",
-                "check_extractor_units",
-                "inspect_top_parasitic_nets",
-            ]
+            tolerance: tolerance
         ))
     }
 
