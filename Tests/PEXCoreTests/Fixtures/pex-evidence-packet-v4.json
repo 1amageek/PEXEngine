@@ -32,7 +32,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex:layoutPath-artifact-integrity",
       "message" : "The external PEX layoutPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/Users/1amageek/Desktop/LSI/PEXEngine/Tests/PEXRuntimeTests/Fixtures/pex_plate.gds",
+      "observedText" : "Tests/PEXRuntimeTests/Fixtures/pex_plate.gds",
       "severity" : "blocked"
     },
     {
@@ -42,7 +42,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex:sourceNetlistPath-artifact-integrity",
       "message" : "The external PEX sourceNetlistPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex/source.cir",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex/source.cir",
       "severity" : "blocked"
     },
     {
@@ -52,7 +52,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex:technologyPath-artifact-integrity",
       "message" : "The external PEX technologyPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex/technology.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex/technology.json",
       "severity" : "blocked"
     },
     {
@@ -62,7 +62,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex-ss:layoutPath-artifact-integrity",
       "message" : "The external PEX layoutPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/Users/1amageek/Desktop/LSI/PEXEngine/Tests/PEXRuntimeTests/Fixtures/pex_plate.gds",
+      "observedText" : "Tests/PEXRuntimeTests/Fixtures/pex_plate.gds",
       "severity" : "blocked"
     },
     {
@@ -72,7 +72,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex-ss:sourceNetlistPath-artifact-integrity",
       "message" : "The external PEX sourceNetlistPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex-ss/source.cir",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex-ss/source.cir",
       "severity" : "blocked"
     },
     {
@@ -82,7 +82,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex-ss:technologyPath-artifact-integrity",
       "message" : "The external PEX technologyPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex-ss/technology.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex-ss/technology.json",
       "severity" : "blocked"
     },
     {
@@ -92,7 +92,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex:layoutPath-artifact-integrity",
       "message" : "The external PEX layoutPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/Users/1amageek/Desktop/LSI/PEXEngine/Tests/PEXAdaptersTests/Fixtures/inv1.gds",
+      "observedText" : "Tests/PEXAdaptersTests/Fixtures/inv1.gds",
       "severity" : "blocked"
     },
     {
@@ -102,7 +102,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex:sourceNetlistPath-artifact-integrity",
       "message" : "The external PEX sourceNetlistPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex/source.cir",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex/source.cir",
       "severity" : "blocked"
     },
     {
@@ -112,7 +112,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex:technologyPath-artifact-integrity",
       "message" : "The external PEX technologyPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex/technology.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex/technology.json",
       "severity" : "blocked"
     },
     {
@@ -122,7 +122,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex-ss:layoutPath-artifact-integrity",
       "message" : "The external PEX layoutPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/Users/1amageek/Desktop/LSI/PEXEngine/Tests/PEXAdaptersTests/Fixtures/inv1.gds",
+      "observedText" : "Tests/PEXAdaptersTests/Fixtures/inv1.gds",
       "severity" : "blocked"
     },
     {
@@ -132,7 +132,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex-ss:sourceNetlistPath-artifact-integrity",
       "message" : "The external PEX sourceNetlistPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex-ss/source.cir",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex-ss/source.cir",
       "severity" : "blocked"
     },
     {
@@ -142,7 +142,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex-ss:technologyPath-artifact-integrity",
       "message" : "The external PEX technologyPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex-ss/technology.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex-ss/technology.json",
       "severity" : "blocked"
     },
     {
@@ -152,7 +152,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex:manifestPath-artifact-integrity",
       "message" : "The external PEX manifestPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex/run/4ABD7676-D69D-40DD-9138-31074A1340FF/manifest.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex/run/4ABD7676-D69D-40DD-9138-31074A1340FF/manifest.json",
       "severity" : "blocked"
     },
     {
@@ -162,7 +162,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex:irPath-artifact-integrity",
       "message" : "The external PEX irPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex/run/4ABD7676-D69D-40DD-9138-31074A1340FF/ir/tt.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex/run/4ABD7676-D69D-40DD-9138-31074A1340FF/ir/tt.json",
       "severity" : "blocked"
     },
     {
@@ -172,7 +172,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex-ss:manifestPath-artifact-integrity",
       "message" : "The external PEX manifestPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex-ss/run/0D95084D-57C0-4869-8E2C-C8AD535960B8/manifest.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex-ss/run/0D95084D-57C0-4869-8E2C-C8AD535960B8/manifest.json",
       "severity" : "blocked"
     },
     {
@@ -182,7 +182,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-plate-magic-pex-ss:irPath-artifact-integrity",
       "message" : "The external PEX irPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex-ss/run/0D95084D-57C0-4869-8E2C-C8AD535960B8/ir/ss.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-plate-magic-pex-ss/run/0D95084D-57C0-4869-8E2C-C8AD535960B8/ir/ss.json",
       "severity" : "blocked"
     },
     {
@@ -192,7 +192,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex:manifestPath-artifact-integrity",
       "message" : "The external PEX manifestPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex/run/2C8D3F66-A74F-41A1-A98C-B09627ACB63A/manifest.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex/run/2C8D3F66-A74F-41A1-A98C-B09627ACB63A/manifest.json",
       "severity" : "blocked"
     },
     {
@@ -202,7 +202,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex:irPath-artifact-integrity",
       "message" : "The external PEX irPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex/run/2C8D3F66-A74F-41A1-A98C-B09627ACB63A/ir/tt.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex/run/2C8D3F66-A74F-41A1-A98C-B09627ACB63A/ir/tt.json",
       "severity" : "blocked"
     },
     {
@@ -212,7 +212,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex-ss:manifestPath-artifact-integrity",
       "message" : "The external PEX manifestPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex-ss/run/38509DBC-29C2-4168-AB41-45DDA4AAB13B/manifest.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex-ss/run/38509DBC-29C2-4168-AB41-45DDA4AAB13B/manifest.json",
       "severity" : "blocked"
     },
     {
@@ -222,7 +222,7 @@
       "code" : "artifact_reference_unsafe",
       "diagnosticID" : "external-case:sky130-inverter-magic-pex-ss:irPath-artifact-integrity",
       "message" : "The external PEX irPath artifact reference is not safe to trust: path is outside the allowed external PEX artifact root",
-      "observedText" : "/private/tmp/lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex-ss/run/38509DBC-29C2-4168-AB41-45DDA4AAB13B/ir/ss.json",
+      "observedText" : "lsi-pex-corpus-expanded/external-oracle-corpus/pex/sky130-inverter-magic-pex-ss/run/38509DBC-29C2-4168-AB41-45DDA4AAB13B/ir/ss.json",
       "severity" : "blocked"
     }
   ],
@@ -676,7 +676,7 @@
   "schemaVersion" : 4,
   "subject" : {
     "backendID" : "magic",
-    "identifier" : "/Users/1amageek/Desktop/LSI/PEXEngine/Tests/PEXRuntimeTests/Fixtures/ExternalExtractor/pex-magic-corpus.json",
+    "identifier" : "Tests/PEXRuntimeTests/Fixtures/ExternalExtractor/pex-magic-corpus.json",
     "kind" : "external-extractor-corpus"
   }
 }
