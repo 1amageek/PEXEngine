@@ -30,11 +30,11 @@ let package = Package(
         circuiteFoundationDependency,
         signoffToolSupportDependency,
         .package(url: "https://github.com/1amageek/LogicDesign.git",
-                 revision: "9fbffcb1dfbf37517dfc05aa0f37f53c6a5e7659"),
+                 revision: "2fa6809f5ae3228a87013299cc82f0964b440ce0"),
         .package(url: "https://github.com/1amageek/swift-mask-data.git",
                  revision: "4d6f160e405707220589ea0fcbf71c959204b610"),
         .package(url: "https://github.com/1amageek/semiconductor-layout.git",
-                 revision: "3dc3e731cdf7135ee6285a36c16e7caafd6cd9bf"),
+                 revision: "0f0d5d556e8c130fbfeb2f8d427d8915b2823aa5"),
     ],
     targets: [
         .target(
