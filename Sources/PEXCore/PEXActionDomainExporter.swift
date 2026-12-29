@@ -28,7 +28,7 @@ public struct PEXActionDomainExporter: Sendable {
             inputRefs: ["layout-ref", "source-netlist-ref", "technology-ref", "corner-set"],
             preconditions: ["top-cell-known", "backend-available", "technology-resolved"],
             effects: ["pex-run-produced", "parasitic-ir-produced", "spef-or-native-output-produced"],
-            producedArtifacts: ["pex-artifact-manifest", "parasitic-ir", "spef", "pex-summary"],
+            producedArtifacts: ["pex-artifact-manifest", "parasitic-ir", "spef"],
             verificationGates: ["pex-artifacts", "artifact-integrity"],
             reversible: true
         )
@@ -98,7 +98,7 @@ public struct PEXActionDomainExporter: Sendable {
             preconditions: ["corpus-manifest-valid", "coverage-tags-declared"],
             effects: ["spef-corpus-report-written", "evaluation-result-produced"],
             producedArtifacts: ["pex-spef-corpus-report"],
-            verificationGates: ["coverage-taxonomy", "duration-budget", "parasitic-ir-validation"],
+            verificationGates: ["coverage-taxonomy", "parasitic-ir-validation"],
             reversible: true
         )
     }

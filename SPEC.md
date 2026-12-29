@@ -755,5 +755,5 @@ keep their version because their shape is unchanged.
 | Comparison | `exceededComparisonLimitsAreFacts` checks observed values, limits and the verdict |
 | Input contract | `missingToolControlsAreNamed` pins the exact corrections. `malformedSPEFNamesItsDefect` checks the parse failure |
 | CLI | `removedMetricRecoveryCommandIsUnknown` |
-| Catalog | `catalogListsOnlyExecutableOperations` pins the exact operation IDs and claims |
+| Catalog | `catalogListsOnlyExecutableOperations` pins the exact operation IDs and produced artifacts, and rejects claims owned by another product |
 | Schemas | `persistedFormatsRejectProposalEraSchemas`, `proposalEraFixtureIsRejected` and `manifestDecoderRejectsPreviousSchema` |
