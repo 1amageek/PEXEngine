@@ -166,8 +166,12 @@ struct PEXResponsibilityBoundaryTests {
         }
     }
 
+    /// Identifies the test bundle, which is built next to the command-line tool.
+    private final class TestBundleMarker {}
+
     private func commandLineToolURL() throws -> URL {
-        let bundle = try #require(Bundle.allBundles.first { $0.bundleURL.pathExtension == "xctest" })
+        let bundle = Bundle(for: TestBundleMarker.self)
+        try #require(bundle.bundleURL.pathExtension == "xctest")
         let url = bundle.bundleURL.deletingLastPathComponent().appending(path: "pexengine")
         try #require(FileManager.default.isExecutableFile(atPath: url.path))
         return url
