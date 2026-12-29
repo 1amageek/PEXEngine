@@ -336,6 +336,22 @@ struct ControlledStandardIOTests {
         }
     }
 
+    /// Hashed collections enumerate equal contents in a different order for each instance,
+    /// so a charge that follows enumeration order would differ between these runs.
+    @Test(arguments: Stage.allCases)
+    func equalInputAlwaysChargesEqualWork(_ stage: Stage) throws {
+        try withInputs { inputs in
+            var charges: Set<UInt64> = []
+            for _ in 0..<64 {
+                let tracker = Tracker()
+                do { let anchor = try execute(stage, inputs: inputs, tracker: tracker); withExtendedLifetime(anchor) {} }
+                tracker.expectRefund()
+                charges.insert(tracker.state.work)
+            }
+            #expect(charges.count == 1, "Observed charges: \(charges.sorted())")
+        }
+    }
+
     @Test(arguments: Stage.allCases)
     func workRefusalAndInnerScanCancellationUseTheSameCumulativeOwner(_ stage: Stage) throws {
         try withInputs { inputs in

@@ -161,15 +161,8 @@ struct PEXStandardIdentityLowering {
             var nameSet: Set<NetName> = []
             nameSet.reserveCapacity(identity.nodes.count)
             for node in identity.nodes.values { try scope.check(); nameSet.insert(node.ref.netName) }
-            // Sorting is an atomic standard-library call, bracketed by checks.
-            try scope.check(UInt64(nameSet.count))
-            let names = try nameSet.sorted { left, right in
-                try scope.check(); return left.value < right.value
-            }
-            let tokens = try identity.nodes.keys.sorted { left, right in
-                try scope.check(); return left < right
-            }
-            try scope.check(0)
+            let names = try nameSet.sorted(countedBy: scope, count: nameSet.count) { $0.value < $1.value }
+            let tokens = try identity.nodes.keys.sorted(countedBy: scope, count: identity.nodes.count) { $0 < $1 }
             try scope.reserve(kind: .retained, byteCount: UInt64(
                 try PEXParserStorageSize.array(ParasiticNet.self, count: names.count)))
             var nets: [ParasiticNet] = []
@@ -205,6 +198,7 @@ struct PEXStandardIdentityLowering {
                     nodes.append(.init(name: node.ref.nodeName, kind: node.kind,
                         instancePath: verifiedInstancePaths[token], coordinate: coordinates[token]))
                 }
+                // The tokens are already ordered, so this in-place sort repeats its comparisons exactly.
                 try nodes.sort { left, right in
                     try scope.check(); return left.name.value < right.name.value
                 }

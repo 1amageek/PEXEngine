@@ -347,7 +347,10 @@ Legacy identity bytes and decoding acceptance remain authoritative.
 
 Every controlled loop checks the supplied control in bounded work batches.
 Fallible checkpoints and reservations are followed by another cancellation check
-before allocating or mutating; work is cumulative and never refunded. Failure
+before allocating or mutating; work is cumulative and never refunded. Equal
+accepted input always charges equal work: ordering a collection of `n` elements charges
+`n * bitWidth(n)` once, because the comparison count follows the enumeration
+order of hashed collections, which differs between equal instances. Failure
 releases call-owned scratch/output reservations and publishes no success value.
 Construction-only reservation lists share the original control through one private
 operation scope. Retained and temporary lease lists use the same `Mutex` contract

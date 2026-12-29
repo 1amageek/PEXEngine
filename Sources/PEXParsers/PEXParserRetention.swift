@@ -84,6 +84,27 @@ final class PEXParserResourceScope: Sendable {
     }
 }
 
+extension Sequence {
+    /// Returns the elements ordered by `areInIncreasingOrder` with a work charge fixed by their count.
+    ///
+    /// The number of comparisons depends on the incoming order, and hashed collections
+    /// enumerate equal contents in a different order for each instance. The charge is
+    /// therefore admitted once, before sorting, as `n * bitWidth(n)`. Comparisons only
+    /// observe cancellation.
+    func sorted(countedBy scope: PEXParserResourceScope?, count: Int,
+                _ areInIncreasingOrder: (Element, Element) throws -> Bool) throws -> [Element] {
+        guard let scope else { return try sorted(by: areInIncreasingOrder) }
+        let width = Int.bitWidth - count.leadingZeroBitCount
+        try scope.check(UInt64(try PEXParserStorageSize.multiply(count, width)))
+        let result = try sorted { left, right in
+            try scope.check(0)
+            return try areInIncreasingOrder(left, right)
+        }
+        try scope.check(0)
+        return result
+    }
+}
+
 /// Checked logical payload arithmetic, independent of allocator bucket overhead.
 enum PEXParserStorageSize {
     static func add(_ a: Int, _ b: Int) throws -> Int {

@@ -102,10 +102,7 @@ public struct SPEFLowering: Sendable {
             }
 
             // Build node list
-            let nodes = try nodeSet.sorted {
-                try resources?.check()
-                return $0 < $1
-            }.map { nodeName -> ParasiticNode in
+            let nodes = try nodeSet.sorted(countedBy: resources, count: nodeSet.count) { $0 < $1 }.map { nodeName -> ParasiticNode in
                 try resources?.check()
                 let kind: NodeKind = try netBlock.connections.contains(where: {
                     try resources?.check()
@@ -273,15 +270,12 @@ public struct SPEFLowering: Sendable {
             try resources?.check()
             return $0.name
         })
-        for netName in try externalNodesByNet.keys.sorted(by: {
+        let externalNetNames = try externalNodesByNet.keys.sorted(
+            countedBy: resources, count: externalNodesByNet.count) { $0.value < $1.value }
+        for netName in externalNetNames where !existingNetNames.contains(netName) {
             try resources?.check()
-            return $0.value < $1.value
-        }) where !existingNetNames.contains(netName) {
-            try resources?.check()
-            let nodes = try externalNodesByNet[netName, default: []].sorted {
-                try resources?.check()
-                return $0 < $1
-            }.map { nodeName in
+            let externalNodes = externalNodesByNet[netName, default: []]
+            let nodes = try externalNodes.sorted(countedBy: resources, count: externalNodes.count) { $0 < $1 }.map { nodeName in
                 try resources?.check()
                 return ParasiticNode(
                     name: NodeName(nodeName),
