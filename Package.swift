@@ -32,9 +32,9 @@ let package = Package(
         .package(url: "https://github.com/1amageek/LogicDesign.git",
                  revision: "2fa6809f5ae3228a87013299cc82f0964b440ce0"),
         .package(url: "https://github.com/1amageek/swift-mask-data.git",
-                 revision: "236d749f66a37c0ddecf28a0fcacbe2728c8e6c4"),
+                 revision: "03df8517ac73eaa1fb1f39e76574eb4de455bd6f"),
         .package(url: "https://github.com/1amageek/semiconductor-layout.git",
-                 revision: "72150fb61bd66714882d0375a3a93cfec062b9e9"),
+                 revision: "6fc410271c4c5dfb5e70c58e92a1a31c4a778828"),
     ],
     targets: [
         .target(
